@@ -10,12 +10,11 @@ import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
 import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
 
-type Rect = { x: number; y: number; width: number; height: number };
 interface DesktopBridge {
   /** The GUI's display language setting ('' follows the system). */
   language: string;
-  /** Where her place in the GUI is (CSS pixels from the window's content corner). */
-  stage(rect: Rect, view?: Rect, over?: Rect[]): void;
+  /** Her body page with its token, to draw her in this page while she is in ('' with no body). */
+  bodyPage: string;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -92,7 +91,6 @@ function openPanel(name: string) {
   const [which, sub] = name.split(':') as [string, string | undefined];
   panel = which;
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
-  tellStage();
   if (which === 'chat') {
     if (sub === 'dm' || sub === 'vc') setMode(sub);
     $('say').focus();
@@ -102,7 +100,6 @@ function openPanel(name: string) {
 function closePanel() {
   panel = '';
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
-  tellStage();
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open!));
 for (const b of document.querySelectorAll<HTMLElement>('[data-close]')) b.addEventListener('click', closePanel);
@@ -110,72 +107,45 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && panel) closePanel();
 });
 
-// her avatar: the open place on the left is hers. The wide tile puts her out (she sinks into the bottom of her
-// place and rises from the bottom of the screen) and brings her back the same way; the desktop moves her.
+// her avatar: the open place on the left is hers. Inside the GUI this page draws her (her body page in a frame between
+// the room and the GUI's boxes, so the boxes are truly in front of her) and her desktop window is hidden. The wide
+// tile puts her out (she sinks here, then rises from the bottom of the screen) and brings her back the same way.
 /**
- * Her place: the open area on the left. Her waist is at the top of the box of what she said last; below it she goes
- * on under the box down to the bottom of the window, where the window cuts her (the owner). The GUI's boxes are cut
- * out of her, so they are in front of her.
+ * Her place: her waist at the top of the box of what she said last; below it she goes on under the box down to the
+ * bottom of the window, where the window cuts her (the owner).
  */
 const UPPER = 0.58;
-const box = (r: DOMRect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) });
-function stageView(): Rect {
-  const her = document.querySelector('.her')!.getBoundingClientRect();
-  return { x: 0, y: Math.round(her.y), width: Math.round(innerWidth), height: Math.round(innerHeight - her.y) };
-}
-function stageRect(): Rect {
+const layer = $('herLayer');
+const frame = $<HTMLIFrameElement>('herFrame');
+function placeHer() {
   const her = document.querySelector('.her')!.getBoundingClientRect();
   const said = document.querySelector('.said')!.getBoundingClientRect();
-  // no taller than the screen: Windows shrinks a window taller than it (and she with it). Her waist stays at the box.
-  const height = Math.min((said.y - her.y) / UPPER, screen.availHeight - 16);
+  const height = (said.y - her.y) / UPPER;
   const width = height * 0.62;
   // her middle a little right of the area's, so her name under her on the left stays clear
   const middle = her.x + her.width * 0.6;
-  return { x: Math.round(middle - width / 2), y: Math.round(said.y - height * UPPER), width: Math.round(width), height: Math.round(height) };
+  layer.style.top = `${Math.round(her.y)}px`;
+  Object.assign(frame.style, {
+    left: `${Math.round(middle - width / 2)}px`,
+    top: `${Math.round(said.y - height * UPPER - her.y)}px`,
+    width: `${Math.round(width)}px`,
+    height: `${Math.round(height)}px`,
+  });
 }
-/**
- * A box with round corners as thin strips (the desktop cuts rectangles: a plain one would leave a square notch in
- * her at a round corner).
- */
-function rounded(r: Rect, radius: number): Rect[] {
-  const k = Math.min(radius, r.width / 2, r.height / 2);
-  if (k < 2) return [r];
-  const out: Rect[] = [{ x: r.x, y: r.y + k, width: r.width, height: r.height - 2 * k }];
-  for (let d = 0; d < k; d += 2) {
-    const h = Math.min(2, k - d);
-    const dy = k - (d + h / 2);
-    const inset = Math.round(k - Math.sqrt(Math.max(0, k * k - dy * dy)));
-    const w = r.width - 2 * inset;
-    out.push({ x: r.x + inset, y: r.y + d, width: w, height: h }, { x: r.x + inset, y: r.y + r.height - d - h, width: w, height: h });
-  }
-  return out;
-}
-const meets = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-/** The GUI's boxes over her (only those that meet her window). */
-function overHer(her: Rect): Rect[] {
-  return [...document.querySelectorAll<HTMLElement>('.said, .tile, .panel:not([hidden]), .chip')]
-    .filter((e) => e.offsetParent)
-    .map((e) => ({ r: box(e.getBoundingClientRect()), radius: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }))
-    .filter(({ r }) => meets(r, her))
-    .flatMap(({ r, radius }) => rounded(r, radius));
-}
-const tellStage = () => {
-  const her = stageRect();
-  desktop?.stage(her, stageView(), overHer(her));
-};
 let inside = false;
 function showAvatar() {
   $('away').hidden = inside;
+  frame.classList.toggle('in', inside);
   $('avatarIcon').setAttribute('href', inside ? '#i-open' : '#i-enter');
   $('avatarText').textContent = inside ? W.putOutside : W.bringIn;
   $('avatarSub').textContent = inside ? W.outsideSub : W.insideSub;
 }
-if (desktop) {
-  const watch = new ResizeObserver(tellStage);
+if (desktop?.bodyPage) {
+  frame.src = desktop.bodyPage;
+  const watch = new ResizeObserver(placeHer);
   watch.observe($('stage'));
   watch.observe(document.querySelector('.said')!);
-  watch.observe(document.querySelector('.side')!);
-  tellStage();
+  placeHer();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
   desktop.onDocked((v) => {

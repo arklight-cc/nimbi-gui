@@ -31,6 +31,11 @@ button { cursor: pointer; }
     linear-gradient(to right, transparent 45%, rgb(var(--scrim) / 0.6));
 }
 
+/* her: over the room, under the GUI's boxes; she rises from the bottom of the window and sinks into it */
+.herLayer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#herFrame { position: absolute; border: 0; background: transparent; color-scheme: normal; transform: translateY(110vh); visibility: hidden; transition: transform 450ms cubic-bezier(0.55, 0, 1, 0.45), visibility 0s 450ms; }
+#herFrame.in { transform: none; visibility: visible; transition: transform 650ms cubic-bezier(0, 0.55, 0.45, 1), visibility 0s; }
+
 /* the top */
 .top { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); padding: var(--gap) var(--margin) 0; -webkit-app-region: drag; }
 .top button { -webkit-app-region: no-drag; }

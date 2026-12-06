@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ws://127.0.0.1:* ws://localhost:*; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ws://127.0.0.1:* ws://localhost:*; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'; frame-src nimbi-body:">
 <title>nimbi</title>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
@@ -12,6 +12,9 @@
 
 <!-- her room: the whole window (an image when there is one, else the theme's own light) -->
 <div class="room" aria-hidden="true"><div class="l l-morning"></div><div class="l l-day"></div><div class="l l-evening"></div><div class="l l-night"></div><div class="scrim"></div></div>
+
+<!-- her, drawn by her body page while she is inside: over the room, under everything else -->
+<div class="herLayer" id="herLayer" aria-hidden="true"><iframe id="herFrame" title="nimbi" tabindex="-1"></iframe></div>
 
 <!-- the top: the small buttons on the left, her state, the time and the window's buttons on the right (dragging it moves the window) -->
 <header class="top" id="top">
