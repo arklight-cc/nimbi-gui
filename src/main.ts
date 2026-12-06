@@ -15,7 +15,7 @@ interface DesktopBridge {
   /** The GUI's display language setting ('' follows the system). */
   language: string;
   /** Where her place in the GUI is (CSS pixels from the window's content corner). */
-  stage(rect: Rect): void;
+  stage(rect: Rect, view?: Rect): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -110,14 +110,27 @@ document.addEventListener('keydown', (e) => {
 
 // her avatar: the open place on the left is hers. The wide tile puts her out (she sinks into the bottom of her
 // place and rises from the bottom of the screen) and brings her back the same way; the desktop moves her.
-/** Her window in her place: as tall as it, her shape wide, in the middle (her feet at its bottom). */
-function stageRect(): Rect {
-  const r = $('stage').getBoundingClientRect();
-  const height = r.height - 4;
-  const width = Math.min(r.width - 4, height * 0.62);
-  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + 2), width: Math.round(width), height: Math.round(height) };
+/**
+ * Her place: the open area on the left, down to the box of what she said last. She is shown from the waist up:
+ * her window is taller than the area (UPPER of it shows), centred, and the desktop cuts her at the area's edges.
+ */
+const UPPER = 0.58;
+function stageView(): Rect {
+  const her = document.querySelector('.her')!.getBoundingClientRect();
+  const said = document.querySelector('.said')!.getBoundingClientRect();
+  return { x: Math.round(her.x), y: Math.round(her.y), width: Math.round(her.width), height: Math.round(said.y - her.y - 6) };
 }
-const tellStage = () => desktop?.stage(stageRect());
+function stageRect(v = stageView()): Rect {
+  const height = v.height / UPPER;
+  const width = height * 0.62;
+  // her middle a little right of the area's, so her name under her on the left stays clear
+  const middle = v.x + v.width * 0.6;
+  return { x: Math.round(middle - width / 2), y: v.y, width: Math.round(width), height: Math.round(height) };
+}
+const tellStage = () => {
+  const v = stageView();
+  desktop?.stage(stageRect(v), v);
+};
 let inside = false;
 function showAvatar() {
   $('away').hidden = inside;
@@ -126,7 +139,9 @@ function showAvatar() {
   $('avatarSub').textContent = inside ? W.outsideSub : W.insideSub;
 }
 if (desktop) {
-  new ResizeObserver(tellStage).observe($('stage'));
+  const watch = new ResizeObserver(tellStage);
+  watch.observe($('stage'));
+  watch.observe(document.querySelector('.said')!);
   tellStage();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
