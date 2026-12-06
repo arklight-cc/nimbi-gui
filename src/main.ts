@@ -2,10 +2,13 @@
  * The GUI page (docs/DESIGN.md §10). The desktop opens it with the window's address and a token after #, and
  * offers a small bridge (window.nimbiDesktop) for what only the desktop can do: her avatar's place in the GUI,
  * and the window's own buttons. Opened elsewhere (a browser), it works without the bridge.
+ *
+ * The home is her room (after the owner's Stitch design): she stands in the open place on the left, her name
+ * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
-import './fluent.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
+import { clock, readSetting, themeAt, type ThemeSetting } from './theme.ts';
 
 type Rect = { x: number; y: number; width: number; height: number };
 interface DesktopBridge {
@@ -13,7 +16,7 @@ interface DesktopBridge {
   language: string;
   /** Where her place in the GUI is (CSS pixels from the window's content corner). */
   stage(rect: Rect): void;
-  /** Put her in her place in the GUI, or back on the desktop (she is also dragged in and out). */
+  /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
   /** Whether she is inside the GUI now, and when that changes. */
@@ -27,24 +30,41 @@ const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const W: Words = wordsFor(desktop?.language || navigator.language);
+const ja = W === wordsFor('ja');
 
 // the words into the page
 for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = W[el.dataset.t as keyof Words] ?? el.dataset.t!;
 $('lFind').setAttribute('placeholder', W.find);
-document.documentElement.lang = W === wordsFor('ja') ? 'ja' : 'en';
+document.documentElement.lang = ja ? 'ja' : 'en';
 
-// pages: on the home page she stands in the middle; on the others in a column on the left
-let page = 'home';
-const showPage = (name: string) => {
-  page = name;
-  document.body.classList.toggle('home', name === 'home');
-  for (const p of document.querySelectorAll<HTMLElement>('.page')) p.classList.toggle('on', p.id === `page-${name}`);
-  tellStage();
-  void refresh();
-};
-document.body.classList.add('home');
-// the pages' tabs: their ids are tab-<page>
-$('tabs').addEventListener('change', () => showPage(($('tabs').getAttribute('activeid') ?? 'tab-home').replace(/^tab-/, '')));
+// light or dark: by the time of day unless chosen in the settings
+let themeSetting: ThemeSetting = readSetting(localStorage.getItem('theme'));
+function applyTheme() {
+  document.documentElement.dataset.theme = themeAt(themeSetting, new Date().getHours());
+  for (const b of document.querySelectorAll<HTMLElement>('#themes button')) b.classList.toggle('on', b.dataset.pick === themeSetting);
+}
+for (const b of document.querySelectorAll<HTMLElement>('#themes button'))
+  b.addEventListener('click', () => {
+    themeSetting = readSetting(b.dataset.pick ?? null);
+    localStorage.setItem('theme', themeSetting);
+    applyTheme();
+  });
+applyTheme();
+
+// the date and the time at the top (and the theme, when the hour turns)
+const pad = (n: number) => String(n).padStart(2, '0');
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function tick() {
+  const d = new Date();
+  const day = d.toLocaleDateString(ja ? 'ja-JP' : 'en-US', { weekday: 'short' }).toUpperCase();
+  $('date').textContent = `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${day}`;
+  $('time').textContent = hhmm(d);
+  applyTheme();
+}
+tick();
+setInterval(tick, 10_000);
+
+// the window's buttons
 $('close').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 if (desktop) {
   $('min').addEventListener('click', () => desktop.minimize());
@@ -55,28 +75,47 @@ if (desktop) {
   });
 } else for (const id of ['min', 'max']) $(id).hidden = true;
 
-// her avatar: the button under her puts her out (she sinks into the bottom of her place and rises from the
-// bottom of the screen) and brings her back the same way; the desktop moves her. Where she was last is kept.
-const awayNotes = () => document.querySelectorAll<HTMLElement>('.stage .away');
-/** Her window in the stage shown now: as tall as it, her shape wide, in the middle (her feet at its bottom). */
+// the panels over the tiles: one at a time; Escape or the cross closes it
+let panel = '';
+function openPanel(name: string) {
+  const [which, sub] = name.split(':') as [string, string | undefined];
+  panel = which;
+  for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
+  if (which === 'chat') {
+    if (sub === 'dm' || sub === 'vc') setMode(sub);
+    $('say').focus();
+  }
+  void refresh();
+}
+function closePanel() {
+  panel = '';
+  for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
+}
+for (const b of document.querySelectorAll<HTMLElement>('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open!));
+for (const b of document.querySelectorAll<HTMLElement>('[data-close]')) b.addEventListener('click', closePanel);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && panel) closePanel();
+});
+
+// her avatar: the open place on the left is hers. The wide tile puts her out (she sinks into the bottom of her
+// place and rises from the bottom of the screen) and brings her back the same way; the desktop moves her.
+/** Her window in her place: as tall as it, her shape wide, in the middle (her feet at its bottom). */
 function stageRect(): Rect {
-  const r = $(page === 'home' ? 'stageHome' : 'stageSide').getBoundingClientRect();
-  const height = r.height - 6;
-  const width = Math.min(r.width - 6, height * 0.62);
-  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + 3), width: Math.round(width), height: Math.round(height) };
+  const r = $('stage').getBoundingClientRect();
+  const height = r.height - 4;
+  const width = Math.min(r.width - 4, height * 0.62);
+  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + 2), width: Math.round(width), height: Math.round(height) };
 }
 const tellStage = () => desktop?.stage(stageRect());
 let inside = false;
 function showAvatar() {
-  document.body.classList.toggle('away', !inside);
-  for (const a of awayNotes()) a.hidden = inside;
-  $('avatarIcon').setAttribute('href', inside ? '#i-out' : '#i-in');
+  $('away').hidden = inside;
+  $('avatarIcon').setAttribute('href', inside ? '#i-open' : '#i-enter');
   $('avatarText').textContent = inside ? W.putOutside : W.bringIn;
+  $('avatarSub').textContent = inside ? W.outsideSub : W.insideSub;
 }
 if (desktop) {
-  const watch = new ResizeObserver(tellStage);
-  watch.observe($('stageHome'));
-  watch.observe($('stageSide'));
+  new ResizeObserver(tellStage).observe($('stage'));
   tellStage();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
@@ -87,12 +126,11 @@ if (desktop) {
     if (!first) localStorage.setItem('avatar', v ? 'inside' : 'outside');
     first = false;
   });
-  $('avatarBtn').addEventListener('click', () => (inside ? desktop.undock() : desktop.dock()));
+  $('avatarTile').addEventListener('click', () => (inside ? desktop.undock() : desktop.dock()));
   showAvatar();
 } else {
-  $('avatarBtn').hidden = true;
-  document.body.classList.add('away');
-  for (const a of awayNotes()) a.hidden = false;
+  $('avatarTile').hidden = true;
+  $('away').hidden = false;
 }
 
 // the core
@@ -100,103 +138,119 @@ const hash = new URLSearchParams(location.hash.slice(1));
 const core = new Core(hash.get('url') ?? 'ws://127.0.0.1:7461', hash.get('token') ?? '');
 history.replaceState(null, '', location.pathname); // the token out of the address bar
 
-// the conversation under her. chat: written to her as a DM, she answers in text. VC: the call, what she heard and
-// what she said aloud; written words there she answers aloud.
-type Mode = 'chat' | 'vc';
-type Msg = { mode: Mode; who: 'me' | 'her'; text: string };
+// what she said last, under her name
+function showSaid(text: string) {
+  $('saidText').textContent = text;
+  $('saidText').classList.remove('empty');
+  $('saidAt').textContent = hhmm(new Date());
+}
+$('saidText').textContent = '…';
+$('stopBtn').title = W.stopTalking;
+$('stopBtn').addEventListener('click', () => void runButton('stop', $('homeNote')));
+
+// the conversation panel. DM: written to her as a DM, she answers in text. Call: what she heard and what she said
+// aloud; written words there she answers aloud.
+type Mode = 'dm' | 'vc';
+type Msg = { mode: Mode; who: 'me' | 'her'; text: string; at: string };
 const msgs: Msg[] = [];
-let mode: Mode = localStorage.getItem('talkMode') === 'vc' ? 'vc' : 'chat';
-function addMsg(m: Msg) {
-  msgs.push(m);
+let mode: Mode = localStorage.getItem('talkMode') === 'vc' ? 'vc' : 'dm';
+function addMsg(m: Omit<Msg, 'at'>) {
+  msgs.push({ ...m, at: hhmm(new Date()) });
   if (msgs.length > 300) msgs.splice(0, msgs.length - 300);
   if (m.mode === mode) showMsgs();
 }
+let herName = 'nimbi';
 function showMsgs() {
   const box = $('msgs');
-  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
   const shown = msgs.filter((m) => m.mode === mode).slice(-100);
-  const empty = document.createElement('div');
-  empty.className = 'empty';
-  empty.textContent = mode === 'chat' ? W.chatEmpty : W.vcEmpty;
+  if (!shown.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = mode === 'dm' ? W.chatEmpty : W.vcEmpty;
+    box.replaceChildren(empty);
+    return;
+  }
   box.replaceChildren(
-    ...(shown.length
-      ? shown.map((m) => {
-          const d = document.createElement('div');
-          d.className = `msg ${m.who}`;
-          d.textContent = m.text;
-          return d;
-        })
-      : [empty]),
+    ...shown.map((m) => {
+      const d = document.createElement('div');
+      d.className = `msg ${m.who}`;
+      const who = document.createElement('span');
+      who.className = 'who mono';
+      who.textContent = `${m.who === 'her' ? herName : W.you} • ${m.at}`;
+      const p = document.createElement('p');
+      p.textContent = m.text;
+      d.append(who, p);
+      return d;
+    }),
   );
-  if (atEnd || shown.length) box.scrollTop = box.scrollHeight;
+  box.scrollTop = box.scrollHeight;
 }
 function setMode(m: Mode) {
   mode = m;
   localStorage.setItem('talkMode', m);
-  document.body.classList.toggle('vc', m === 'vc');
-  if ($('modes').getAttribute('activeid') !== `mode-${m}`) $('modes').setAttribute('activeid', `mode-${m}`);
-  $('say').setAttribute('placeholder', m === 'chat' ? W.sayChat : W.sayVc);
+  for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.classList.toggle('on', b.dataset.mode === m);
+  $('say').setAttribute('placeholder', m === 'dm' ? W.sayChat : W.sayVc);
   showMsgs();
 }
-$('modes').addEventListener('change', () => setMode($('modes').getAttribute('activeid') === 'mode-vc' ? 'vc' : 'chat'));
-async function send() {
+for (const b of document.querySelectorAll<HTMLElement>('#modes button')) b.addEventListener('click', () => setMode(b.dataset.mode === 'vc' ? 'vc' : 'dm'));
+$('sayForm').addEventListener('submit', (e) => {
+  e.preventDefault();
   const input = $<HTMLInputElement>('say');
   const text = input.value.replace(/\s+/g, ' ').trim();
   if (!text) return;
   input.value = '';
   // in the call the core tells what she heard (brain.heard); a DM it does not
-  if (mode === 'chat') addMsg({ mode, who: 'me', text });
-  const r = await core.run(`${mode === 'chat' ? 'dm' : 'chat'} ${text}`);
-  if (r.code !== 0) $('homeNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
-}
-$('send').addEventListener('click', () => void send());
-$('say').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing) void send();
+  if (mode === 'dm') addMsg({ mode, who: 'me', text });
+  void core.run(`${mode === 'dm' ? 'dm' : 'chat'} ${text}`).then((r) => {
+    if (r.code !== 0) $('homeNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
+  });
 });
 setMode(mode);
 
 core.on('brain.said', (d) => {
   const e = d as { said?: string; via?: string };
-  if (e.said) addMsg({ mode: e.via === 'text' ? 'chat' : 'vc', who: 'her', text: e.said });
+  if (!e.said) return;
+  addMsg({ mode: e.via === 'text' ? 'dm' : 'vc', who: 'her', text: e.said });
+  showSaid(e.said);
 });
 core.on('brain.heard', (d) => {
   const e = d as { text?: string; kind?: string };
   if (e.text && e.kind !== 'noise' && e.kind !== 'dropped') addMsg({ mode: 'vc', who: 'me', text: e.text });
 });
 core.on('brain.sleep', () => void refreshState());
+
+// the call: the big tile. Its timer runs from when she joined (as seen here).
+let call: boolean | null = null;
+let callSince = 0;
 core.on('voice.joined', () => setCall(true));
 core.on('voice.left', () => setCall(false));
-let call: boolean | null = null;
 function setCall(v: boolean) {
+  if (v && !call) callSince = Date.now();
   call = v;
   showCall();
   void refreshState();
 }
 function showCall() {
-  // the button's colour says it: green to join, red while in the call
-  const b = $('callBtn');
-  b.classList.toggle('leave', !!call);
-  b.classList.toggle('join', !call);
+  $('callTile').classList.toggle('live', !!call);
   $('callIcon').setAttribute('href', call ? '#i-call-end' : '#i-call');
-  b.title = call ? W.leaveCall : W.joinCall;
+  $('callLabel').textContent = call ? W.callLive : W.callJoin;
+  $('callTimer').textContent = call ? clock((Date.now() - callSince) / 1000) : '00:00';
 }
-$('callBtn').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
+setInterval(() => call && showCall(), 1000);
+$('callTile').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
 showCall();
 
+// sleep: one tile, sleep while she is up and wake while she is not; her state in the pill at the top
 let sleeping = false;
-$('sleepBtn').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('homeNote')));
-$('stopBtn').title = W.stopTalking;
-
+$('sleepTile').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('homeNote')));
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
-  // her state shows only while she is not simply awake (asleep, dozing, ...)
-  $('stateChip').textContent = state ? W[state] : (r.lines[0] ?? '');
-  $('stateChip').hidden = state === 'awake' || !$('stateChip').textContent;
-  // one button: sleep while she is up, wake while she is not
+  $('stateText').textContent = state ? W[state] : (r.lines[0] ?? '…');
   sleeping = !!state && state !== 'awake';
   $('sleepIcon').setAttribute('href', sleeping ? '#i-sun' : '#i-moon');
-  $('sleepBtn').title = sleeping ? W.wake : W.sleepNow;
+  $('sleepLabel').textContent = sleeping ? W.wake : W.sleepNow;
+  $('sleepSub').textContent = sleeping ? W.wakeSub : W.sleepSub;
 }
 
 async function refreshFloors() {
@@ -210,13 +264,11 @@ async function refreshFloors() {
 }
 
 async function refreshCharacter() {
-  const [cfg, icon, welcome] = [await core.run('config get persona'), await core.run('icon'), coreName];
+  const [cfg, icon] = [await core.run('config get persona'), await core.run('icon')];
   const dir = String(configValue(cfg.lines, 'persona.dir') ?? '');
-  const name = String(configValue(cfg.lines, 'persona.name') ?? '') || welcome;
-  $('cName').textContent = name;
-  $('charName').textContent = name;
-  $('nameTag').textContent = name;
-  $('avatar').setAttribute('name', name);
+  herName = String(configValue(cfg.lines, 'persona.name') ?? '') || coreName;
+  $('cName').textContent = herName;
+  $('charName').textContent = herName;
   $('cPersona').textContent = dir;
   $('cLang').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? '—';
   $('cIcon').textContent = icon.code === 0 ? (icon.lines[0] ?? '') : W.none;
@@ -227,7 +279,7 @@ let following: { stop: () => void } | null = null;
 const logLines: string[] = [];
 function showLogs() {
   const find = $<HTMLInputElement>('lFind').value.trim().toLowerCase();
-  const kind = ($('lKind') as HTMLElement & { checked?: boolean }).checked;
+  const kind = $<HTMLInputElement>('lKind').checked;
   const box = $('lines');
   const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
   box.replaceChildren(
@@ -251,18 +303,19 @@ function followLogs() {
   following = core.follow('logs -f -n 200', (line) => {
     logLines.push(line);
     if (logLines.length > 2000) logLines.splice(0, logLines.length - 2000);
-    if (page === 'logs') showLogs();
+    if (panel === 'logs') showLogs();
   });
 }
 
-// the buttons that run one command (the note beside them says how it went)
+// the buttons that run one command (the note near them says how it went)
 async function runButton(line: string, note: HTMLElement) {
   const r = await core.run(line);
-  note.textContent = `${line}: ${r.code === 0 ? W.done : `${W.failed} (${r.lines.at(-1) ?? r.code})`}`;
+  note.textContent = r.code === 0 ? '' : `${line}: ${W.failed} (${r.lines.at(-1) ?? r.code})`;
+  if (r.code === 0 && note !== $('homeNote')) note.textContent = `${line}: ${W.done}`;
   void refresh();
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-run]')) {
-  const note = b.closest('#page-character') ? $('charNote') : b.closest('#page-voice') ? $('vNote') : $('homeNote');
+  const note = b.closest('#panel-character') ? $('charNote') : b.closest('#panel-voice') ? $('vNote') : $('homeNote');
   b.addEventListener('click', () => void runButton(b.dataset.run!, note));
 }
 $('vSet').addEventListener('click', () => {
@@ -274,16 +327,16 @@ $('vSet').addEventListener('click', () => {
 $('vAuto').addEventListener('click', () => void runButton('vol auto', $('vNote')));
 
 async function refresh() {
-  if (page === 'home') await refreshState();
-  else if (page === 'voice') await refreshFloors();
-  else if (page === 'character') await refreshCharacter();
-  else if (page === 'logs') showLogs();
+  await refreshState();
+  if (panel === 'voice') await refreshFloors();
+  else if (panel === 'character') await refreshCharacter();
+  else if (panel === 'logs') showLogs();
 }
 
 let coreName = 'nimbi';
 async function connect(): Promise<void> {
-  $('conn').className = 'conn';
-  $('conn').title = W.connecting;
+  $('conn').className = 'dot wait';
+  $('statePill').title = W.connecting;
   for (;;) {
     try {
       const w = await core.connect();
@@ -293,8 +346,8 @@ async function connect(): Promise<void> {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
-  $('conn').className = 'conn ok';
-  $('conn').title = W.connected;
+  $('conn').className = 'dot';
+  $('statePill').title = W.connected;
   $('homeNote').textContent = '';
   core.subscribe();
   followLogs();
@@ -302,11 +355,11 @@ async function connect(): Promise<void> {
   await refresh();
 }
 core.onLost = () => {
-  $('conn').className = 'conn bad';
-  $('conn').title = W.connecting;
+  $('conn').className = 'dot bad';
+  $('statePill').title = W.connecting;
   $('homeNote').textContent = W.lost;
   following = null;
   void connect();
 };
-setInterval(() => void (page === 'voice' ? refreshFloors() : undefined), 5000);
+setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();

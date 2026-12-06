@@ -1,8 +1,9 @@
 # nimbi-gui
 
-The GUI of [nimbi](https://github.com/arklight-cc/nimbi-kernel): one window of frosted glass with a menu across
-the top (home, character, voice and sound, logs) and the character's avatar inside it on the home page, with a
-button to put her out on the desktop and back.
+The GUI of [nimbi](https://github.com/arklight-cc/nimbi-kernel): her room as the whole window. She stands in the
+open place on the left with her name and what she said last under her; big tiles on the right (the call, chat,
+character, voice and sound, sleep, put her out); small buttons at the top (settings, logs, DM, plans). Panels slide
+in over the tiles. Light or dark follows the time of day unless chosen in the settings.
 
 It is a built web page. `nimbi-desktop --gui <this repository>/dist` opens it and passes the core's window
 address and a token after `#`; the page talks to the core only through that window (nimbi-kernel
@@ -13,7 +14,9 @@ Any other GUI page can be given instead.
     pnpm build      # dist/
     pnpm test
 
-- `src/theme.css`: every colour, the glass, spacing and size. A new look is a change of this file.
+- `src/theme.css`: the two sets of colours (light, dark), the fonts, spacing. A new look is a change of this file.
+- `assets/`: copied into `dist/` at build. `fonts/` (shipped); `room-light.jpg` and `room-dark.jpg`, her room's
+  pictures, are the owner's own and not in the repository (without them the room is a soft gradient).
 - `src/i18n.ts`: the GUI's own words (Japanese, English). Its language follows the system.
 - `design/`: the mockups agreed with the owner. Every version tried is tagged (`gui-v1`, ...).
 
@@ -21,8 +24,7 @@ License: AGPL-3.0-or-later.
 
 ## Third-party parts
 
-- [Fluent UI Web Components](https://github.com/microsoft/fluentui) (`@fluentui/web-components`, `@fluentui/tokens`, with `@microsoft/fast-element` and `@microsoft/focusgroup-polyfill`): MIT. Bundled into `dist/main.js` with their notices.
+- Fonts, SIL Open Font License 1.1 (licences beside them in `assets/fonts/`): [Syne](https://gitlab.com/bonjour-monde/fonderie/syne-typeface), [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono).
 - [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (`@fluentui/svg-icons`): MIT. The icons the page uses are copied into `dist/index.html` at build.
-- `tslib`: 0BSD; `@swc/helpers`: Apache-2.0.
 
-Fluent is Microsoft's design language; nimbi is not a Microsoft product. The font is the system's (Segoe UI on Windows); none is shipped.
+The layout follows a design the owner made with Google Stitch.

@@ -12,3 +12,6 @@ data/
 *.sqlite-wal
 *.sqlite-shm
 .private-words
+
+# her room pictures: the owner's own, not in the repository
+assets/room-*

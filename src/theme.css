@@ -1,19 +1,74 @@
 /*
- * The theme (nimbi-kernel docs/DESIGN.md §10.3). Colours, type, corners and shadows are Fluent 2's own tokens
- * (set by main.ts with setTheme: light or dark as the system is); this file holds only what Fluent has no token
- * for: the layout sizes, and which Fluent tokens the few parts of our own use.
+ * The theme (nimbi-kernel docs/DESIGN.md §10.3), after the owner's Stitch design: her room as the whole window,
+ * small glassy chips at the top, big tiles on the right, an acid-lime accent. Two sets of colours, light and
+ * dark: <html data-theme> picks one (by the time of day unless set in the settings).
  */
-:root {
-  --topbar-height: 48px;
-  --stage-width: clamp(240px, 32%, 420px);
-  --stage-width-away: 150px;
-  --talk-width: clamp(260px, 28%, 380px);
-  --pad: 16px;
-  --gap: 12px;
 
-  /* the content layer on the window's Mica, and her stage */
-  --layer: color-mix(in srgb, var(--colorNeutralBackground2) 72%, transparent);
-  --card: var(--colorNeutralBackground1);
-  --stage-bg: var(--colorNeutralBackground3);
-  --caption-close-hover: #c42b1c;
+/* The fonts (SIL OFL), when they are in fonts/; else the system's. */
+@font-face { font-family: 'Syne'; src: url(fonts/Syne.ttf) format('truetype'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'Zen Kaku Gothic New'; src: url(fonts/ZenKakuGothicNew-Regular.ttf) format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Zen Kaku Gothic New'; src: url(fonts/ZenKakuGothicNew-Medium.ttf) format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Zen Kaku Gothic New'; src: url(fonts/ZenKakuGothicNew-Bold.ttf) format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(fonts/JetBrainsMono.ttf) format('truetype'); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --font-display: 'Syne', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
+  --font-body: 'Zen Kaku Gothic New', 'Yu Gothic UI', 'Meiryo UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+
+  --margin: clamp(16px, 2.6vw, 32px);
+  --gap: clamp(8px, 1.2vw, 16px);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --fast: 140ms ease-out;
+  --enter: 280ms cubic-bezier(0.2, 0, 0, 1);
+
+  --accent: #c8f135;
+  --on-accent: #161922;
+}
+
+/* light: a bright, sunlit room */
+:root, :root[data-theme='light'] {
+  --primary: #4c6600;
+  --blue: #2b5b7a;
+  --orange: #9a5200;
+  --error: #ba1a1a;
+  --error-bg: #ffdad6;
+  --surface: #f8fafc;
+  --glass: rgb(255 255 255 / 0.85);
+  --glass-strong: rgb(241 245 249 / 0.95);
+  --raised: #e8eef5;
+  --field: #ffffff;
+  --text: #161922;
+  --text-soft: #4a5568;
+  --line: #cbd5e1;
+  --line-soft: #dde4ee;
+  --scrim: 248 250 252;
+  --room-image: url(room-light.jpg);
+  --room-light: radial-gradient(120% 90% at 30% 20%, #fffdf4 0%, #f3f0e6 38%, #e3e9ef 70%, #d5dee8 100%);
+  color-scheme: light;
+}
+
+/* dark: the same room at twilight */
+:root[data-theme='dark'] {
+  --primary: #c8f135;
+  --blue: #8db0c7;
+  --orange: #f5b87a;
+  --error: #ffb4ab;
+  --error-bg: #93000a;
+  --surface: #161922;
+  --glass: rgb(35 40 54 / 0.85);
+  --glass-strong: rgb(29 33 45 / 0.95);
+  --raised: #2c3244;
+  --field: #0f1219;
+  --text: #f4f5f7;
+  --text-soft: #b4bccf;
+  --line: #4a526b;
+  --line-soft: #2e3548;
+  --scrim: 10 12 18;
+  --room-image: url(room-dark.jpg);
+  --room-light: radial-gradient(120% 90% at 30% 20%, #3a3550 0%, #262a3d 40%, #171a26 75%, #0e1018 100%);
+  color-scheme: dark;
 }
