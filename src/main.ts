@@ -15,7 +15,7 @@ interface DesktopBridge {
   /** The GUI's display language setting ('' follows the system). */
   language: string;
   /** Where her place in the GUI is (CSS pixels from the window's content corner). */
-  stage(rect: Rect, view?: Rect): void;
+  stage(rect: Rect, view?: Rect, over?: Rect[]): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -92,6 +92,7 @@ function openPanel(name: string) {
   const [which, sub] = name.split(':') as [string, string | undefined];
   panel = which;
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
+  tellStage();
   if (which === 'chat') {
     if (sub === 'dm' || sub === 'vc') setMode(sub);
     $('say').focus();
@@ -101,6 +102,7 @@ function openPanel(name: string) {
 function closePanel() {
   panel = '';
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
+  tellStage();
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-open]')) b.addEventListener('click', () => openPanel(b.dataset.open!));
 for (const b of document.querySelectorAll<HTMLElement>('[data-close]')) b.addEventListener('click', closePanel);
@@ -111,26 +113,30 @@ document.addEventListener('keydown', (e) => {
 // her avatar: the open place on the left is hers. The wide tile puts her out (she sinks into the bottom of her
 // place and rises from the bottom of the screen) and brings her back the same way; the desktop moves her.
 /**
- * Her place: the open area on the left, down to the box of what she said last. She is shown from the waist up:
- * her window is taller than the area (UPPER of it shows), centred, and the desktop cuts her at the area's edges.
+ * Her place: the open area on the left. She is large (UPPER of her shows above the box of what she said last) and
+ * goes on under the GUI: her frame runs to the bottom of the window, and the GUI's boxes are cut out of her, so they
+ * are in front of her.
  */
 const UPPER = 0.58;
+const box = (r: DOMRect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) });
 function stageView(): Rect {
   const her = document.querySelector('.her')!.getBoundingClientRect();
-  const said = document.querySelector('.said')!.getBoundingClientRect();
-  return { x: Math.round(her.x), y: Math.round(her.y), width: Math.round(her.width), height: Math.round(said.y - her.y - 6) };
+  return { x: 0, y: Math.round(her.y), width: Math.round(innerWidth), height: Math.round(innerHeight - her.y) };
 }
-function stageRect(v = stageView()): Rect {
-  const height = v.height / UPPER;
+function stageRect(): Rect {
+  const her = document.querySelector('.her')!.getBoundingClientRect();
+  const said = document.querySelector('.said')!.getBoundingClientRect();
+  // no taller than the screen: Windows shrinks a window taller than it (and she with it)
+  const height = Math.min((said.y - her.y) / UPPER, screen.availHeight - 16);
   const width = height * 0.62;
   // her middle a little right of the area's, so her name under her on the left stays clear
-  const middle = v.x + v.width * 0.6;
-  return { x: Math.round(middle - width / 2), y: v.y, width: Math.round(width), height: Math.round(height) };
+  const middle = her.x + her.width * 0.6;
+  return { x: Math.round(middle - width / 2), y: Math.round(her.y), width: Math.round(width), height: Math.round(height) };
 }
-const tellStage = () => {
-  const v = stageView();
-  desktop?.stage(stageRect(v), v);
-};
+/** The GUI's boxes that may be over her. */
+const overHer = () =>
+  [...document.querySelectorAll<HTMLElement>('.said, .tile, .panel:not([hidden]), .chip')].filter((e) => e.offsetParent).map((e) => box(e.getBoundingClientRect()));
+const tellStage = () => desktop?.stage(stageRect(), stageView(), overHer());
 let inside = false;
 function showAvatar() {
   $('away').hidden = inside;
@@ -142,6 +148,7 @@ if (desktop) {
   const watch = new ResizeObserver(tellStage);
   watch.observe($('stage'));
   watch.observe(document.querySelector('.said')!);
+  watch.observe(document.querySelector('.side')!);
   tellStage();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
