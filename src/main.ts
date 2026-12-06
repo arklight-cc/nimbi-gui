@@ -3,6 +3,7 @@
  * offers a small bridge (window.nimbiDesktop) for what only the desktop can do: her avatar's place in the GUI,
  * and the window's own buttons. Opened elsewhere (a browser), it works without the bridge.
  */
+import './fluent.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
 
@@ -29,7 +30,7 @@ const W: Words = wordsFor(desktop?.language || navigator.language);
 
 // the words into the page
 for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = W[el.dataset.t as keyof Words] ?? el.dataset.t!;
-for (const el of document.querySelectorAll<HTMLInputElement>('[data-t-placeholder]')) el.placeholder = W[el.dataset.tPlaceholder as keyof Words];
+$('lFind').setAttribute('placeholder', W.find);
 document.documentElement.lang = W === wordsFor('ja') ? 'ja' : 'en';
 
 // pages: on the home page she stands in the middle; on the others in a column on the left
@@ -37,13 +38,13 @@ let page = 'home';
 const showPage = (name: string) => {
   page = name;
   document.body.classList.toggle('home', name === 'home');
-  for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.classList.toggle('on', t.dataset.page === name);
   for (const p of document.querySelectorAll<HTMLElement>('.page')) p.classList.toggle('on', p.id === `page-${name}`);
   tellStage();
   void refresh();
 };
 document.body.classList.add('home');
-for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.addEventListener('click', () => showPage(t.dataset.page!));
+// the pages' tabs: their ids are tab-<page>
+$('tabs').addEventListener('change', () => showPage(($('tabs').getAttribute('activeid') ?? 'tab-home').replace(/^tab-/, '')));
 $('close').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 if (desktop) {
   $('min').addEventListener('click', () => desktop.minimize());
@@ -133,11 +134,11 @@ function setMode(m: Mode) {
   mode = m;
   localStorage.setItem('talkMode', m);
   document.body.classList.toggle('vc', m === 'vc');
-  for (const b of document.querySelectorAll<HTMLElement>('.mode')) b.classList.toggle('on', b.dataset.mode === m);
-  $<HTMLInputElement>('say').placeholder = m === 'chat' ? W.sayChat : W.sayVc;
+  if ($('modes').getAttribute('activeid') !== `mode-${m}`) $('modes').setAttribute('activeid', `mode-${m}`);
+  $('say').setAttribute('placeholder', m === 'chat' ? W.sayChat : W.sayVc);
   showMsgs();
 }
-for (const b of document.querySelectorAll<HTMLElement>('.mode')) b.addEventListener('click', () => setMode(b.dataset.mode as Mode));
+$('modes').addEventListener('change', () => setMode($('modes').getAttribute('activeid') === 'mode-vc' ? 'vc' : 'chat'));
 async function send() {
   const input = $<HTMLInputElement>('say');
   const text = input.value.replace(/\s+/g, ' ').trim();
@@ -174,7 +175,9 @@ function setCall(v: boolean) {
 function showCall() {
   // the button's colour says it: green to join, red while in the call
   const b = $('callBtn');
-  b.className = `round ${call ? 'leave' : 'join'}`;
+  b.classList.toggle('leave', !!call);
+  b.classList.toggle('join', !call);
+  $('callIcon').setAttribute('href', call ? '#i-call-end' : '#i-call');
   b.title = call ? W.leaveCall : W.joinCall;
 }
 $('callBtn').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
@@ -213,25 +216,10 @@ async function refreshCharacter() {
   $('cName').textContent = name;
   $('charName').textContent = name;
   $('nameTag').textContent = name;
-  $('charInitial').textContent = [...name][0]?.toUpperCase() ?? 'n';
-  showIcon();
+  $('avatar').setAttribute('name', name);
   $('cPersona').textContent = dir;
   $('cLang').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? '—';
   $('cIcon').textContent = icon.code === 0 ? (icon.lines[0] ?? '') : W.none;
-}
-
-// the character's icon: the desktop serves it beside the page (none: her initial on a colour)
-function showIcon() {
-  const img = $<HTMLImageElement>('charImg');
-  img.onload = () => {
-    img.hidden = false;
-    $('charInitial').hidden = true;
-  };
-  img.onerror = () => {
-    img.hidden = true;
-    $('charInitial').hidden = false;
-  };
-  img.src = `character-icon.png?${Date.now()}`;
 }
 
 // logs: the last lines, then following
@@ -239,7 +227,7 @@ let following: { stop: () => void } | null = null;
 const logLines: string[] = [];
 function showLogs() {
   const find = $<HTMLInputElement>('lFind').value.trim().toLowerCase();
-  const kind = $<HTMLSelectElement>('lKind').value;
+  const kind = ($('lKind') as HTMLElement & { checked?: boolean }).checked;
   const box = $('lines');
   const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
   box.replaceChildren(
@@ -294,8 +282,8 @@ async function refresh() {
 
 let coreName = 'nimbi';
 async function connect(): Promise<void> {
-  $('conn').className = 'dot';
-  $('connText').textContent = W.connecting;
+  $('conn').className = 'conn';
+  $('conn').title = W.connecting;
   for (;;) {
     try {
       const w = await core.connect();
@@ -305,8 +293,8 @@ async function connect(): Promise<void> {
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
-  $('conn').className = 'dot ok';
-  $('connText').textContent = W.connected;
+  $('conn').className = 'conn ok';
+  $('conn').title = W.connected;
   $('homeNote').textContent = '';
   core.subscribe();
   followLogs();
@@ -314,8 +302,8 @@ async function connect(): Promise<void> {
   await refresh();
 }
 core.onLost = () => {
-  $('conn').className = 'dot bad';
-  $('connText').textContent = W.connecting;
+  $('conn').className = 'conn bad';
+  $('conn').title = W.connecting;
   $('homeNote').textContent = W.lost;
   following = null;
   void connect();

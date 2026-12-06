@@ -1,63 +1,19 @@
 /*
- * The theme: every colour, the glass, spacing and layout size the GUI uses (nimbi-kernel docs/DESIGN.md §10.3).
- * The pages use only these names, so a new look is a change of this file alone.
- *
- * Dark, close to the voice-chat apps people already use (2026-12-06, the owner: an own palette looked cheap).
- * The window is still acrylic underneath; the layers on it are nearly opaque.
+ * The theme (nimbi-kernel docs/DESIGN.md §10.3). Colours, type, corners and shadows are Fluent 2's own tokens
+ * (set by main.ts with setTheme: light or dark as the system is); this file holds only what Fluent has no token
+ * for: the layout sizes, and which Fluent tokens the few parts of our own use.
  */
 :root {
-  color-scheme: dark;
-
-  /* layers, from the back */
-  --glass: rgba(49, 51, 56, 0.97);
-  --topbar: rgba(30, 31, 34, 0.96);
-  --panel: #2b2d31;
-  --panel-hover: #383a40;
-  --panel-soft: #1e1f22;
-  --line: rgba(255, 255, 255, 0.06);
-  --line-strong: rgba(255, 255, 255, 0.12);
-  --edge: rgba(255, 255, 255, 0.04);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 4px 14px rgba(0, 0, 0, 0.22);
-  --tag: rgba(0, 0, 0, 0.55);
-
-  /* her stage: a dark tile, a faint light behind her and a shadow under her */
-  --stage-bg: #1a1b1e;
-  --stage-glow: radial-gradient(closest-side, rgba(88, 101, 242, 0.2), rgba(88, 101, 242, 0));
-  --stage-floor: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
-
-  /* text */
-  --text: #f2f3f5;
-  --text-soft: #b5bac1;
-  --text-faint: #80848e;
-
-  /* accent (the selected menu item, the main button, her messages' other side) */
-  --accent: #5865f2;
-  --accent-2: #4752c4;
-  --accent-soft: rgba(88, 101, 242, 0.18);
-  --accent-text: #c9cdfb;
-  --on-accent: #ffffff;
-  --danger: #da373c;
-  --danger-soft: rgba(218, 55, 60, 0.14);
-  --good: #23a55a;
-  --close-hover: #da373c;
-
-  /* type */
-  --font: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, "MS Gothic", monospace;
-  --size: 14px;
-  --size-small: 12px;
-  --size-big: 28px;
-  --size-state: 22px;
-
-  /* shape and space */
-  --radius: 8px;
-  --radius-card: 10px;
-  --gap: 12px;
-  --pad: 14px;
-
-  /* layout: her stage on the other pages is a share of the window's width, within these */
   --topbar-height: 48px;
-  --stage-width: clamp(240px, 34%, 440px);
+  --stage-width: clamp(240px, 32%, 420px);
   --stage-width-away: 150px;
+  --talk-width: clamp(260px, 28%, 380px);
+  --pad: 16px;
+  --gap: 12px;
+
+  /* the content layer on the window's Mica, and her stage */
+  --layer: color-mix(in srgb, var(--colorNeutralBackground2) 72%, transparent);
+  --card: var(--colorNeutralBackground1);
+  --stage-bg: var(--colorNeutralBackground3);
+  --caption-close-hover: #c42b1c;
 }

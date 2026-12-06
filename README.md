@@ -18,3 +18,11 @@ Any other GUI page can be given instead.
 - `design/`: the mockups agreed with the owner. Every version tried is tagged (`gui-v1`, ...).
 
 License: AGPL-3.0-or-later.
+
+## Third-party parts
+
+- [Fluent UI Web Components](https://github.com/microsoft/fluentui) (`@fluentui/web-components`, `@fluentui/tokens`, with `@microsoft/fast-element` and `@microsoft/focusgroup-polyfill`): MIT. Bundled into `dist/main.js` with their notices.
+- [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (`@fluentui/svg-icons`): MIT. The icons the page uses are copied into `dist/index.html` at build.
+- `tslib`: 0BSD; `@swc/helpers`: Apache-2.0.
+
+Fluent is Microsoft's design language; nimbi is not a Microsoft product. The font is the system's (Segoe UI on Windows); none is shipped.

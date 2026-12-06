@@ -8,119 +8,109 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg class="defs" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></symbol>
-  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
-  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
-  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></symbol>
-  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
-  <symbol id="i-max" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
-  <symbol id="i-restore" viewBox="0 0 24 24"><rect x="5" y="8" width="11" height="11" rx="1.5"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H17.5A1.5 1.5 0 0 1 19 6.5V14.5A1.5 1.5 0 0 1 17.5 16H16"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
-  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
-  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
-</svg>
+<!--icons-->
 
-<header class="top" id="top">
-  <div class="brand">
-    <span class="avatar"><img id="charImg" alt="" hidden><span id="charInitial">n</span></span>
-    <span class="brandText"><span class="charName" id="charName">nimbi</span><span class="conn"><span class="dot" id="conn"></span><span id="connText"></span></span></span>
+<!-- the title bar: her, the pages, the window's buttons (dragging it moves the window) -->
+<header class="titlebar" id="top">
+  <div class="app">
+    <fluent-avatar id="avatar" size="24" name="nimbi" color="colorful"></fluent-avatar>
+    <fluent-text id="charName" size="300" weight="semibold">nimbi</fluent-text>
+    <span class="conn" id="conn"></span>
   </div>
-  <nav class="tabs">
-    <button class="tab on" data-page="home"><svg><use href="#i-home"/></svg><span data-t="home"></span></button>
-    <button class="tab" data-page="character"><svg><use href="#i-person"/></svg><span data-t="character"></span></button>
-    <button class="tab" data-page="voice"><svg><use href="#i-wave"/></svg><span data-t="voice"></span></button>
-    <button class="tab" data-page="logs"><svg><use href="#i-list"/></svg><span data-t="logs"></span></button>
-  </nav>
-  <div class="winButtons">
-    <button class="win" id="min" aria-label="minimize"><svg><use href="#i-min"/></svg></button>
-    <button class="win" id="max" aria-label="maximize"><svg><use id="maxIcon" href="#i-max"/></svg></button>
-    <button class="win close" id="close" aria-label="close"><svg><use href="#i-close"/></svg></button>
+  <fluent-tablist id="tabs" class="nav" appearance="subtle" activeid="tab-home">
+    <fluent-tab id="tab-home"><span class="tabIn"><svg class="ic"><use href="#i-home"/></svg><span data-t="home"></span></span></fluent-tab>
+    <fluent-tab id="tab-character"><span class="tabIn"><svg class="ic"><use href="#i-person"/></svg><span data-t="character"></span></span></fluent-tab>
+    <fluent-tab id="tab-voice"><span class="tabIn"><svg class="ic"><use href="#i-speaker"/></svg><span data-t="voice"></span></span></fluent-tab>
+    <fluent-tab id="tab-logs"><span class="tabIn"><svg class="ic"><use href="#i-logs"/></svg><span data-t="logs"></span></span></fluent-tab>
+  </fluent-tablist>
+  <div class="caption">
+    <button class="cap" id="min" aria-label="minimize"><svg class="ic"><use href="#i-min"/></svg></button>
+    <button class="cap" id="max" aria-label="maximize"><svg class="ic"><use id="maxIcon" href="#i-max"/></svg></button>
+    <button class="cap close" id="close" aria-label="close"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
 </header>
 
-<div class="frame">
+<!-- the content layer (on the window's Mica) -->
+<div class="layer">
   <aside class="stage side" id="stageSide">
-    <div class="glow"></div>
-    <div class="floor"></div>
-    <div class="away" hidden><div data-t="avatarOutside"></div></div>
+    <div class="away" hidden><fluent-text size="200" data-t="avatarOutside"></fluent-text></div>
   </aside>
 
   <main>
     <section class="page on" id="page-home">
-      <aside class="talk card">
-        <div class="modes">
-          <button class="mode on" data-mode="chat"><svg><use href="#i-chat"/></svg><span data-t="modeChat"></span></button>
-          <button class="mode" data-mode="vc"><svg><use href="#i-phone"/></svg><span data-t="modeVc"></span></button>
-        </div>
+      <div class="talk card">
+        <fluent-tablist id="modes" size="small" activeid="mode-chat">
+          <fluent-tab id="mode-chat"><span data-t="modeChat"></span></fluent-tab>
+          <fluent-tab id="mode-vc"><span data-t="modeVc"></span></fluent-tab>
+        </fluent-tablist>
         <div class="msgs" id="msgs"></div>
         <div class="bar">
-          <input type="text" id="say" autocomplete="off">
-          <button class="send" id="send" aria-label="send"><svg><use href="#i-send"/></svg></button>
+          <fluent-text-input id="say" appearance="filled-darker" autocomplete="off"></fluent-text-input>
+          <fluent-button id="send" appearance="primary" icon-only aria-label="send"><svg class="ic"><use href="#i-send"/></svg></fluent-button>
         </div>
-      </aside>
+      </div>
+
       <div class="center">
         <div class="stage room" id="stageHome">
-          <div class="glow"></div>
-          <div class="floor"></div>
-          <div class="roomChips"><span class="chip" id="stateChip" hidden></span></div>
-          <div class="nameTag" id="nameTag"></div>
-          <div class="away" hidden><svg><use href="#i-in"/></svg><div data-t="avatarOutside"></div><div class="hint" data-t="bringInHint"></div></div>
+          <fluent-badge id="stateChip" class="state" appearance="tint" color="informative" hidden></fluent-badge>
+          <div class="away" hidden>
+            <svg class="ic big"><use href="#i-in"/></svg>
+            <fluent-text size="300" data-t="avatarOutside"></fluent-text>
+            <fluent-text size="200" class="soft" data-t="bringInHint"></fluent-text>
+          </div>
+          <fluent-text class="nameTag" id="nameTag" size="300" weight="semibold"></fluent-text>
         </div>
         <div class="controls">
-          <button class="round" id="callBtn"><svg><use href="#i-phone"/></svg></button>
-          <button class="round" data-run="stop" id="stopBtn"><svg><use href="#i-stop"/></svg></button>
-          <button class="round" id="sleepBtn"><svg><use id="sleepIcon" href="#i-moon"/></svg></button>
-          <span class="sep"></span>
-          <button class="pill" id="avatarBtn"><svg><use id="avatarIcon" href="#i-out"/></svg><span id="avatarText"></span></button>
+          <fluent-button id="callBtn" shape="circular" size="large" icon-only><svg class="ic"><use id="callIcon" href="#i-call"/></svg></fluent-button>
+          <fluent-button id="stopBtn" data-run="stop" shape="circular" size="large" icon-only><svg class="ic"><use href="#i-stop"/></svg></fluent-button>
+          <fluent-button id="sleepBtn" shape="circular" size="large" icon-only><svg class="ic"><use id="sleepIcon" href="#i-moon"/></svg></fluent-button>
+          <fluent-divider orientation="vertical"></fluent-divider>
+          <fluent-button id="avatarBtn" shape="circular" size="large"><svg class="ic" slot="start"><use id="avatarIcon" href="#i-out"/></svg><span id="avatarText"></span></fluent-button>
         </div>
-        <div class="note" id="homeNote"></div>
+        <fluent-text size="200" class="note" id="homeNote"></fluent-text>
       </div>
     </section>
 
     <section class="page" id="page-character">
-      <h2 data-t="character"></h2>
+      <fluent-text size="600" weight="semibold" class="title" data-t="character"></fluent-text>
       <div class="card list">
-        <div class="row"><span class="k" data-t="name"></span><span id="cName">…</span></div>
-        <div class="row"><span class="k" data-t="language"></span><span id="cLang">…</span></div>
-        <div class="row"><span class="k" data-t="persona"></span><span class="mono" id="cPersona">…</span></div>
-        <div class="row"><span class="k" data-t="icon"></span><span class="mono" id="cIcon">…</span></div>
+        <div class="row"><fluent-text class="k" data-t="name"></fluent-text><fluent-text id="cName">…</fluent-text></div>
+        <div class="row"><fluent-text class="k" data-t="language"></fluent-text><fluent-text id="cLang">…</fluent-text></div>
+        <div class="row"><fluent-text class="k" data-t="persona"></fluent-text><fluent-text id="cPersona" font="monospace" size="200">…</fluent-text></div>
+        <div class="row"><fluent-text class="k" data-t="icon"></fluent-text><fluent-text id="cIcon" font="monospace" size="200">…</fluent-text></div>
       </div>
       <div class="actions">
-        <button class="act" data-run="sleep now"><svg><use href="#i-moon"/></svg><span data-t="sleepNow"></span></button>
-        <button class="act" data-run="sleep wake"><svg><use href="#i-sun"/></svg><span data-t="wake"></span></button>
-        <button class="act warn" data-run="restart"><svg><use href="#i-restart"/></svg><span data-t="restart"></span></button>
+        <fluent-button data-run="sleep now"><svg class="ic" slot="start"><use href="#i-moon"/></svg><span data-t="sleepNow"></span></fluent-button>
+        <fluent-button data-run="sleep wake"><svg class="ic" slot="start"><use href="#i-sun"/></svg><span data-t="wake"></span></fluent-button>
+        <fluent-button data-run="restart"><svg class="ic" slot="start"><use href="#i-restart"/></svg><span data-t="restart"></span></fluent-button>
       </div>
-      <div class="note" id="charNote"></div>
-      <div class="note" data-t="characterLater"></div>
+      <fluent-text size="200" class="note" id="charNote"></fluent-text>
+      <fluent-text size="200" class="note" data-t="characterLater"></fluent-text>
     </section>
 
     <section class="page" id="page-voice">
-      <h2 data-t="voice"></h2>
+      <fluent-text size="600" weight="semibold" class="title" data-t="voice"></fluent-text>
       <div class="card">
-        <div class="label" data-t="hearing"></div>
-        <div class="mono" id="vol">…</div>
+        <fluent-text size="200" weight="semibold" class="soft" data-t="hearing"></fluent-text>
+        <pre class="mono" id="vol">…</pre>
       </div>
       <div class="card list">
-        <div class="row"><span class="k" data-t="voiceFloor"></span><input type="number" id="vVoice" step="1" min="-80" max="0"><span class="unit">dB</span></div>
-        <div class="row"><span class="k" data-t="quietFloor"></span><input type="number" id="vQuiet" step="1" min="-80" max="0"><span class="unit">dB</span></div>
-        <div class="row buttonsRow"><button class="b" data-run="tone" data-t="trySound"></button><button class="b main" id="vSet" data-t="fix"></button><button class="b" id="vAuto" data-t="followVoice"></button><span class="note" id="vNote"></span></div>
+        <div class="row"><fluent-text class="k" data-t="voiceFloor"></fluent-text><fluent-text-input id="vVoice" type="number" control-size="small"></fluent-text-input><fluent-text class="soft">dB</fluent-text></div>
+        <div class="row"><fluent-text class="k" data-t="quietFloor"></fluent-text><fluent-text-input id="vQuiet" type="number" control-size="small"></fluent-text-input><fluent-text class="soft">dB</fluent-text></div>
+        <div class="row buttonsRow">
+          <fluent-button id="vSet" appearance="primary"><span data-t="fix"></span></fluent-button>
+          <fluent-button id="vAuto"><span data-t="followVoice"></span></fluent-button>
+          <fluent-button data-run="tone"><svg class="ic" slot="start"><use href="#i-sound"/></svg><span data-t="trySound"></span></fluent-button>
+        </div>
       </div>
-      <div class="note" data-t="voiceLater"></div>
+      <fluent-text size="200" class="note" id="vNote"></fluent-text>
+      <fluent-text size="200" class="note" data-t="voiceLater"></fluent-text>
     </section>
 
     <section class="page" id="page-logs">
       <div class="row tools">
-        <input type="text" id="lFind" data-t-placeholder="find">
-        <select id="lKind"><option value="" data-t="all"></option><option value="warn" data-t="problems"></option></select>
+        <fluent-text-input id="lFind" appearance="filled-darker"></fluent-text-input>
+        <fluent-switch id="lKind"></fluent-switch><fluent-text data-t="problems"></fluent-text>
       </div>
       <div class="card logs mono" id="lines"></div>
     </section>
