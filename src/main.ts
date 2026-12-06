@@ -133,10 +133,36 @@ function stageRect(): Rect {
   const middle = her.x + her.width * 0.6;
   return { x: Math.round(middle - width / 2), y: Math.round(said.y - height * UPPER), width: Math.round(width), height: Math.round(height) };
 }
-/** The GUI's boxes that may be over her. */
-const overHer = () =>
-  [...document.querySelectorAll<HTMLElement>('.said, .tile, .panel:not([hidden]), .chip')].filter((e) => e.offsetParent).map((e) => box(e.getBoundingClientRect()));
-const tellStage = () => desktop?.stage(stageRect(), stageView(), overHer());
+/**
+ * A box with round corners as thin strips (the desktop cuts rectangles: a plain one would leave a square notch in
+ * her at a round corner).
+ */
+function rounded(r: Rect, radius: number): Rect[] {
+  const k = Math.min(radius, r.width / 2, r.height / 2);
+  if (k < 2) return [r];
+  const out: Rect[] = [{ x: r.x, y: r.y + k, width: r.width, height: r.height - 2 * k }];
+  for (let d = 0; d < k; d += 2) {
+    const h = Math.min(2, k - d);
+    const dy = k - (d + h / 2);
+    const inset = Math.round(k - Math.sqrt(Math.max(0, k * k - dy * dy)));
+    const w = r.width - 2 * inset;
+    out.push({ x: r.x + inset, y: r.y + d, width: w, height: h }, { x: r.x + inset, y: r.y + r.height - d - h, width: w, height: h });
+  }
+  return out;
+}
+const meets = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+/** The GUI's boxes over her (only those that meet her window). */
+function overHer(her: Rect): Rect[] {
+  return [...document.querySelectorAll<HTMLElement>('.said, .tile, .panel:not([hidden]), .chip')]
+    .filter((e) => e.offsetParent)
+    .map((e) => ({ r: box(e.getBoundingClientRect()), radius: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }))
+    .filter(({ r }) => meets(r, her))
+    .flatMap(({ r, radius }) => rounded(r, radius));
+}
+const tellStage = () => {
+  const her = stageRect();
+  desktop?.stage(her, stageView(), overHer(her));
+};
 let inside = false;
 function showAvatar() {
   $('away').hidden = inside;
