@@ -172,10 +172,7 @@ function setCall(v: boolean) {
   void refreshState();
 }
 function showCall() {
-  const chip = $('callChip');
-  chip.hidden = call === null;
-  chip.className = call ? 'chip live' : 'chip off';
-  chip.textContent = call ? W.inCall : W.notInCall;
+  // the button's colour says it: green to join, red while in the call
   const b = $('callBtn');
   b.className = `round ${call ? 'leave' : 'join'}`;
   b.title = call ? W.leaveCall : W.joinCall;
@@ -190,7 +187,9 @@ $('stopBtn').title = W.stopTalking;
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
-  $('stateChip').textContent = state ? W[state] : (r.lines[0] ?? '…');
+  // her state shows only while she is not simply awake (asleep, dozing, ...)
+  $('stateChip').textContent = state ? W[state] : (r.lines[0] ?? '');
+  $('stateChip').hidden = state === 'awake' || !$('stateChip').textContent;
   // one button: sleep while she is up, wake while she is not
   sleeping = !!state && state !== 'awake';
   $('sleepIcon').setAttribute('href', sleeping ? '#i-sun' : '#i-moon');

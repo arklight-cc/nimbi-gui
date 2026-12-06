@@ -1,40 +1,45 @@
 /*
  * The theme: every colour, the glass, spacing and layout size the GUI uses (nimbi-kernel docs/DESIGN.md §10.3).
  * The pages use only these names, so a new look is a change of this file alone.
+ *
+ * Dark, close to the voice-chat apps people already use (2026-12-06, the owner: an own palette looked cheap).
+ * The window is still acrylic underneath; the layers on it are nearly opaque.
  */
 :root {
-  /* glass: the window itself is acrylic (the desktop sets it); these are the layers laid on it */
-  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(244, 241, 255, 0.42));
-  --topbar: rgba(255, 255, 255, 0.35);
-  --panel: rgba(255, 255, 255, 0.66);
-  --panel-hover: rgba(255, 255, 255, 0.85);
-  --panel-soft: rgba(255, 255, 255, 0.3);
-  --line: rgba(30, 20, 60, 0.08);
-  --line-strong: rgba(30, 20, 60, 0.16);
-  --edge: rgba(255, 255, 255, 0.75);
-  --shadow: 0 1px 2px rgba(30, 20, 60, 0.06), 0 6px 20px rgba(30, 20, 60, 0.06);
+  color-scheme: dark;
 
-  /* her stage: a soft light behind her and a shadow under her */
-  --stage-bg: linear-gradient(180deg, rgba(236, 230, 255, 0.55), rgba(255, 236, 246, 0.45));
-  --stage-glow: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
-  --stage-floor: radial-gradient(closest-side, rgba(60, 40, 110, 0.18), rgba(60, 40, 110, 0));
-  --drop: rgba(124, 92, 255, 0.16);
+  /* layers, from the back */
+  --glass: rgba(49, 51, 56, 0.97);
+  --topbar: rgba(30, 31, 34, 0.96);
+  --panel: #2b2d31;
+  --panel-hover: #383a40;
+  --panel-soft: #1e1f22;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --edge: rgba(255, 255, 255, 0.04);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 4px 14px rgba(0, 0, 0, 0.22);
+  --tag: rgba(0, 0, 0, 0.55);
+
+  /* her stage: a dark tile, a faint light behind her and a shadow under her */
+  --stage-bg: #1a1b1e;
+  --stage-glow: radial-gradient(closest-side, rgba(88, 101, 242, 0.2), rgba(88, 101, 242, 0));
+  --stage-floor: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
 
   /* text */
-  --text: #24212e;
-  --text-soft: #5d5870;
-  --text-faint: #8d889c;
+  --text: #f2f3f5;
+  --text-soft: #b5bac1;
+  --text-faint: #80848e;
 
-  /* accent (the selected menu item, the gauge, the main button) */
-  --accent: #7c5cff;
-  --accent-2: #ff7eb6;
-  --accent-soft: rgba(124, 92, 255, 0.14);
-  --accent-text: #4b2fd1;
+  /* accent (the selected menu item, the main button, her messages' other side) */
+  --accent: #5865f2;
+  --accent-2: #4752c4;
+  --accent-soft: rgba(88, 101, 242, 0.18);
+  --accent-text: #c9cdfb;
   --on-accent: #ffffff;
-  --danger: #c2334d;
-  --danger-soft: rgba(194, 51, 77, 0.1);
-  --good: #2f9e5b;
-  --close-hover: #e81123;
+  --danger: #da373c;
+  --danger-soft: rgba(218, 55, 60, 0.14);
+  --good: #23a55a;
+  --close-hover: #da373c;
 
   /* type */
   --font: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
@@ -46,42 +51,13 @@
   --size-state: 22px;
 
   /* shape and space */
-  --radius: 10px;
-  --radius-card: 16px;
-  --gap: 14px;
-  --pad: 18px;
+  --radius: 8px;
+  --radius-card: 10px;
+  --gap: 12px;
+  --pad: 14px;
 
-  /* layout: her stage is a share of the window's width, within these */
-  --topbar-height: 52px;
-  --stage-width: clamp(240px, 36%, 460px);
+  /* layout: her stage on the other pages is a share of the window's width, within these */
+  --topbar-height: 48px;
+  --stage-width: clamp(240px, 34%, 440px);
   --stage-width-away: 150px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --glass: linear-gradient(160deg, rgba(30, 28, 40, 0.6), rgba(22, 20, 32, 0.5));
-    --topbar: rgba(255, 255, 255, 0.03);
-    --panel: rgba(255, 255, 255, 0.07);
-    --panel-hover: rgba(255, 255, 255, 0.12);
-    --panel-soft: rgba(255, 255, 255, 0.04);
-    --line: rgba(255, 255, 255, 0.08);
-    --line-strong: rgba(255, 255, 255, 0.16);
-    --edge: rgba(255, 255, 255, 0.1);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.18);
-    --stage-bg: linear-gradient(180deg, rgba(124, 92, 255, 0.14), rgba(255, 126, 182, 0.08));
-    --stage-glow: radial-gradient(closest-side, rgba(170, 150, 255, 0.3), rgba(170, 150, 255, 0));
-    --stage-floor: radial-gradient(closest-side, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
-    --drop: rgba(160, 140, 255, 0.2);
-    --text: #f1eff8;
-    --text-soft: #b9b4cc;
-    --text-faint: #8a859c;
-    --accent: #a593ff;
-    --accent-2: #ff9cc8;
-    --accent-soft: rgba(165, 147, 255, 0.16);
-    --accent-text: #cfc5ff;
-    --on-accent: #1b1240;
-    --danger: #ff8a9c;
-    --danger-soft: rgba(255, 138, 156, 0.12);
-    --good: #6fd497;
-  }
 }
