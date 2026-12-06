@@ -71,8 +71,10 @@
   color-scheme: dark;
 }
 
-/* her room's pictures (assets/, the owner's own): one for each part of the day */
-:root[data-room='day'] { --room-image: url(room-day.jpg); }
-:root[data-room='sunset'] { --room-image: url(room-sunset.jpg); }
-:root[data-room='dusk'] { --room-image: url(room-dusk.jpg); }
-:root[data-room='night'] { --room-image: url(room-night.jpg); }
+/* her room's pictures (assets/, the owner's own): one for each part of the day, faded into each other */
+.room .l { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 600ms ease; }
+.room .l-morning { background-image: url(room-morning.jpg); }
+.room .l-day { background-image: url(room-day.jpg); }
+.room .l-evening { background-image: url(room-evening.jpg); }
+.room .l-night { background-image: url(room-night.jpg); }
+:root[data-room='morning'] .l-morning, :root[data-room='day'] .l-day, :root[data-room='evening'] .l-evening, :root[data-room='night'] .l-night { opacity: 1; }

@@ -15,7 +15,7 @@ Any other GUI page can be given instead.
     pnpm test
 
 - `src/theme.css`: the two sets of colours (light, dark), the fonts, spacing. A new look is a change of this file.
-- `assets/`: copied into `dist/` at build. `fonts/` (shipped); `room-day.jpg`, `room-sunset.jpg`, `room-dusk.jpg` and `room-night.jpg`, her room's
+- `assets/`: copied into `dist/` at build. `fonts/` (shipped); `room-morning.jpg`, `room-day.jpg`, `room-evening.jpg` and `room-night.jpg`, her room's
   pictures, are the owner's own and not in the repository (without them the room is a soft gradient).
 - `src/i18n.ts`: the GUI's own words (Japanese, English). Its language follows the system.
 - `design/`: the mockups agreed with the owner. Every version tried is tagged (`gui-v1`, ...).
@@ -25,6 +25,6 @@ License: AGPL-3.0-or-later.
 ## Third-party parts
 
 - Fonts, SIL Open Font License 1.1 (licences beside them in `assets/fonts/`): [Syne](https://gitlab.com/bonjour-monde/fonderie/syne-typeface), [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono).
-- [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (`@fluentui/svg-icons`): MIT. The icons the page uses are copied into `dist/index.html` at build.
+- [Material Symbols](https://github.com/google/material-design-icons) (Outlined, 24 px): Apache-2.0 (`icons/LICENSE-MaterialSymbols.txt`). The icons the page uses are in `icons/` and copied into `dist/index.html` at build.
 
 The layout follows a design the owner made with Google Stitch.

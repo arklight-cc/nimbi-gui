@@ -3,12 +3,12 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
-/** The Fluent System Icons the page uses: its id -> the icon's file name (20 px, regular). */
+/** The icons the page uses (Material Symbols, Outlined, Apache-2.0, in icons/): its id -> the icon's name. */
 const ICONS = {
-  settings: 'settings', logs: 'document_text', mail: 'mail', calendar: 'calendar', chat: 'chat', call: 'call',
-  'call-end': 'call_end', person: 'person', wave: 'sound_wave_circle', speaker: 'speaker_2', moon: 'weather_moon',
-  sun: 'weather_sunny', stop: 'stop', open: 'open', enter: 'arrow_enter', send: 'send', min: 'subtract',
-  max: 'maximize', restore: 'square_multiple', close: 'dismiss', restart: 'arrow_clockwise',
+  settings: 'settings', logs: 'bug_report', mail: 'mail', calendar: 'calendar_today', min: 'remove', max: 'crop_square',
+  restore: 'filter_none', close: 'close', call: 'call', 'call-end': 'call_end', chat: 'chat_bubble', person: 'face_3',
+  wave: 'graphic_eq', moon: 'bedtime', sun: 'light_mode', open: 'open_in_new', enter: 'login', send: 'send',
+  stop: 'stop_circle', restart: 'restart_alt', speaker: 'volume_up',
 };
 
 mkdirSync('dist', { recursive: true });
@@ -24,9 +24,9 @@ await build({
   logLevel: 'warning',
 });
 const symbols = Object.entries(ICONS).map(([id, file]) => {
-  const svg = readFileSync(`node_modules/@fluentui/svg-icons/icons/${file}_20_regular.svg`, 'utf8');
+  const svg = readFileSync(`icons/${file}.svg`, 'utf8');
   const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-  return `<symbol id="i-${id}" viewBox="0 0 20 20">${inner}</symbol>`;
+  return `<symbol id="i-${id}" viewBox="0 -960 960 960">${inner}</symbol>`;
 });
 const page = readFileSync('src/index.html', 'utf8').replace('<!--icons-->', `<svg class="defs" aria-hidden="true">${symbols.join('')}</svg>`);
 writeFileSync('dist/index.html', page);

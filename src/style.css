@@ -23,7 +23,7 @@ button { cursor: pointer; }
 .glass { background: var(--glass); backdrop-filter: blur(12px); }
 
 /* her room: the whole window, with soft scrims at the edges so the words read */
-.room { position: fixed; inset: 0; z-index: 0; background: var(--room-image) center / cover no-repeat, var(--room-light); pointer-events: none; transition: background var(--enter); }
+.room { position: fixed; inset: 0; z-index: 0; background: var(--room-light); pointer-events: none; transition: background var(--enter); }
 .scrim {
   position: absolute; inset: 0;
   background:

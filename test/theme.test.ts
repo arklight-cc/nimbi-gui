@@ -3,19 +3,19 @@ import { clock, readSetting, roomAt, roomFor, themeAt } from '../src/theme.ts';
 
 describe('theme', () => {
   it('follows the time of day when set to auto', () => {
-    expect(themeAt('auto', 5)).toBe('dark');
-    expect(themeAt('auto', 6)).toBe('light');
-    expect(themeAt('auto', 17)).toBe('light');
-    expect(themeAt('auto', 18)).toBe('dark');
-    expect(themeAt('auto', 0)).toBe('dark');
+    expect(themeAt('auto', 4)).toBe('dark');
+    expect(themeAt('auto', 5)).toBe('light');
+    expect(themeAt('auto', 18)).toBe('light');
+    expect(themeAt('auto', 19)).toBe('dark');
   });
   it('shows the room of the hour', () => {
-    expect(roomAt(6)).toBe('day');
-    expect(roomAt(15)).toBe('day');
-    expect(roomAt(16)).toBe('sunset');
-    expect(roomAt(18)).toBe('dusk');
+    expect(roomAt(5)).toBe('morning');
+    expect(roomAt(8)).toBe('morning');
+    expect(roomAt(9)).toBe('day');
+    expect(roomAt(16)).toBe('evening');
+    expect(roomAt(18)).toBe('evening');
     expect(roomAt(19)).toBe('night');
-    expect(roomAt(3)).toBe('night');
+    expect(roomAt(0)).toBe('night');
     expect(roomFor('light', 22)).toBe('day');
     expect(roomFor('dark', 10)).toBe('night');
   });
