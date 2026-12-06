@@ -1,7 +1,7 @@
 /**
  * The GUI page (docs/DESIGN.md §10). The desktop opens it with the window's address and a token after #, and
- * offers a small bridge (window.nimbiDesktop) for what only the desktop can do: moving her avatar in and out.
- * Opened elsewhere (a browser), it works without the bridge, the avatar buttons hidden.
+ * offers a small bridge (window.nimbiDesktop) for what only the desktop can do: her avatar's place in the GUI,
+ * and the window's own buttons. Opened elsewhere (a browser), it works without the bridge.
  */
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
@@ -34,14 +34,17 @@ for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textCont
 for (const el of document.querySelectorAll<HTMLInputElement>('[data-t-placeholder]')) el.placeholder = W[el.dataset.tPlaceholder as keyof Words];
 document.documentElement.lang = W === wordsFor('ja') ? 'ja' : 'en';
 
-// pages
+// pages: on the home page she stands in the middle; on the others in a column on the left
 let page = 'home';
 const showPage = (name: string) => {
   page = name;
+  document.body.classList.toggle('home', name === 'home');
   for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.classList.toggle('on', t.dataset.page === name);
   for (const p of document.querySelectorAll<HTMLElement>('.page')) p.classList.toggle('on', p.id === `page-${name}`);
+  tellStage();
   void refresh();
 };
+document.body.classList.add('home');
 for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.addEventListener('click', () => showPage(t.dataset.page!));
 $('close').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 if (desktop) {
@@ -53,21 +56,27 @@ if (desktop) {
   });
 } else for (const id of ['min', 'max']) $(id).hidden = true;
 
-// her avatar: in her stage on the left while she is inside; dragged out she goes on the desktop, dragged back
-// onto the GUI she comes in (the desktop does the dragging). Where she was last is kept for the next start.
+// her avatar: dragged out she goes on the desktop, dragged back onto the GUI she comes in (the desktop does the
+// dragging). Where she was last is kept for the next start.
+const awayNotes = () => document.querySelectorAll<HTMLElement>('.stage .away');
+/** Her window in the stage shown now: as tall as it (the hint under her left visible), her shape wide, in the middle. */
 function stageRect(): Rect {
-  const r = $('stage').getBoundingClientRect();
-  // the hint under her stays visible
-  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height - 26) };
+  const r = $(page === 'home' ? 'stageHome' : 'stageSide').getBoundingClientRect();
+  const height = r.height - 24;
+  const width = Math.min(r.width, height * 0.62);
+  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y), width: Math.round(width), height: Math.round(height) };
 }
+const tellStage = () => desktop?.stage(stageRect());
 if (desktop) {
-  new ResizeObserver(() => desktop.stage(stageRect())).observe($('stage'));
-  desktop.stage(stageRect());
+  const watch = new ResizeObserver(tellStage);
+  watch.observe($('stageHome'));
+  watch.observe($('stageSide'));
+  tellStage();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
   desktop.onDocked((inside) => {
     document.body.classList.toggle('away', !inside);
-    $('away').hidden = inside;
+    for (const a of awayNotes()) a.hidden = inside;
     // her place for next time: not the answer at the start (before she is in)
     if (!first) localStorage.setItem('avatar', inside ? 'inside' : 'outside');
     first = false;
@@ -75,21 +84,76 @@ if (desktop) {
   desktop.onOver((over) => document.body.classList.toggle('over', over));
 } else {
   document.body.classList.add('away');
-  $('away').hidden = false;
+  for (const a of awayNotes()) a.hidden = false;
 }
 
 // the core
 const hash = new URLSearchParams(location.hash.slice(1));
 const core = new Core(hash.get('url') ?? 'ws://127.0.0.1:7461', hash.get('token') ?? '');
 history.replaceState(null, '', location.pathname); // the token out of the address bar
-let replies = 0;
+
+// the conversation under her. chat: written to her as a DM, she answers in text. VC: the call, what she heard and
+// what she said aloud; written words there she answers aloud.
+type Mode = 'chat' | 'vc';
+type Msg = { mode: Mode; who: 'me' | 'her'; text: string };
+const msgs: Msg[] = [];
+let mode: Mode = localStorage.getItem('talkMode') === 'vc' ? 'vc' : 'chat';
+function addMsg(m: Msg) {
+  msgs.push(m);
+  if (msgs.length > 300) msgs.splice(0, msgs.length - 300);
+  if (m.mode === mode) showMsgs();
+}
+function showMsgs() {
+  const box = $('msgs');
+  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+  const shown = msgs.filter((m) => m.mode === mode).slice(-100);
+  const empty = document.createElement('div');
+  empty.className = 'empty';
+  empty.textContent = mode === 'chat' ? W.chatEmpty : W.vcEmpty;
+  box.replaceChildren(
+    ...(shown.length
+      ? shown.map((m) => {
+          const d = document.createElement('div');
+          d.className = `msg ${m.who}`;
+          d.textContent = m.text;
+          return d;
+        })
+      : [empty]),
+  );
+  if (atEnd || shown.length) box.scrollTop = box.scrollHeight;
+}
+function setMode(m: Mode) {
+  mode = m;
+  localStorage.setItem('talkMode', m);
+  document.body.classList.toggle('vc', m === 'vc');
+  for (const b of document.querySelectorAll<HTMLElement>('.mode')) b.classList.toggle('on', b.dataset.mode === m);
+  $<HTMLInputElement>('say').placeholder = m === 'chat' ? W.sayChat : W.sayVc;
+  showMsgs();
+}
+for (const b of document.querySelectorAll<HTMLElement>('.mode')) b.addEventListener('click', () => setMode(b.dataset.mode as Mode));
+async function send() {
+  const input = $<HTMLInputElement>('say');
+  const text = input.value.replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  input.value = '';
+  // in the call the core tells what she heard (brain.heard); a DM it does not
+  if (mode === 'chat') addMsg({ mode, who: 'me', text });
+  const r = await core.run(`${mode === 'chat' ? 'dm' : 'chat'} ${text}`);
+  if (r.code !== 0) $('homeNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
+}
+$('send').addEventListener('click', () => void send());
+$('say').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) void send();
+});
+setMode(mode);
 
 core.on('brain.said', (d) => {
-  const said = (d as { said?: string }).said;
-  if (!said) return;
-  replies++;
-  $('replies').textContent = String(replies);
-  $('lastSaid').textContent = said;
+  const e = d as { said?: string; via?: string };
+  if (e.said) addMsg({ mode: e.via === 'text' ? 'chat' : 'vc', who: 'her', text: e.said });
+});
+core.on('brain.heard', (d) => {
+  const e = d as { text?: string; kind?: string };
+  if (e.text && e.kind !== 'noise' && e.kind !== 'dropped') addMsg({ mode: 'vc', who: 'me', text: e.text });
 });
 core.on('brain.sleep', () => void refreshState());
 core.on('voice.joined', () => setCall(true));
@@ -97,29 +161,28 @@ core.on('voice.left', () => setCall(false));
 let call: boolean | null = null;
 function setCall(v: boolean) {
   call = v;
+  showCall();
   void refreshState();
 }
+function showCall() {
+  const chip = $('callChip');
+  chip.hidden = call === null;
+  chip.className = call ? 'chip live' : 'chip off';
+  chip.textContent = call ? W.inCall : W.notInCall;
+  $('callBtn').textContent = call ? W.leaveCall : W.joinCall;
+}
+$('callBtn').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
+showCall();
 
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
-  $('state').textContent = state ? W[state] : (r.lines[0] ?? '…');
-  const chips: HTMLElement[] = [];
-  if (call !== null) {
-    const c = document.createElement('span');
-    c.className = call ? 'chip live' : 'chip off';
-    c.textContent = call ? W.inCall : W.notInCall;
-    chips.push(c);
-  }
-  $('chips').replaceChildren(...chips);
+  $('stateChip').textContent = state ? W[state] : (r.lines[0] ?? '…');
 }
 
 async function refreshFloors() {
   const r = await core.run('vol');
   const f = parseFloors(r.lines[0] ?? '');
-  $('floor').textContent = f ? String(f.voice) : '—';
-  // the floor on a scale from -80 dB (hears everything) to 0
-  $('floorBar').style.width = f ? `${Math.max(0, Math.min(100, ((f.voice + 80) / 80) * 100))}%` : '0';
   $('vol').textContent = r.lines.join('\n');
   if (f && document.activeElement !== $('vVoice') && document.activeElement !== $('vQuiet')) {
     $<HTMLInputElement>('vVoice').value = String(f.voice);
@@ -187,13 +250,16 @@ function followLogs() {
   });
 }
 
-// the buttons that run one command
+// the buttons that run one command (the note beside them says how it went)
 async function runButton(line: string, note: HTMLElement) {
   const r = await core.run(line);
   note.textContent = `${line}: ${r.code === 0 ? W.done : `${W.failed} (${r.lines.at(-1) ?? r.code})`}`;
   void refresh();
 }
-for (const b of document.querySelectorAll<HTMLElement>('[data-run]')) b.addEventListener('click', () => void runButton(b.dataset.run!, $('homeNote')));
+for (const b of document.querySelectorAll<HTMLElement>('[data-run]')) {
+  const note = b.closest('#page-character') ? $('charNote') : b.closest('#page-voice') ? $('vNote') : $('homeNote');
+  b.addEventListener('click', () => void runButton(b.dataset.run!, note));
+}
 $('vSet').addEventListener('click', () => {
   const v = Math.round(Number($<HTMLInputElement>('vVoice').value));
   const q = Math.round(Number($<HTMLInputElement>('vQuiet').value));
@@ -203,7 +269,7 @@ $('vSet').addEventListener('click', () => {
 $('vAuto').addEventListener('click', () => void runButton('vol auto', $('vNote')));
 
 async function refresh() {
-  if (page === 'home') await Promise.all([refreshState(), refreshFloors()]);
+  if (page === 'home') await refreshState();
   else if (page === 'voice') await refreshFloors();
   else if (page === 'character') await refreshCharacter();
   else if (page === 'logs') showLogs();
@@ -213,7 +279,6 @@ let coreName = 'nimbi';
 async function connect(): Promise<void> {
   $('conn').className = 'dot';
   $('connText').textContent = W.connecting;
-  $('state').textContent = W.connecting;
   for (;;) {
     try {
       const w = await core.connect();
@@ -225,6 +290,7 @@ async function connect(): Promise<void> {
   }
   $('conn').className = 'dot ok';
   $('connText').textContent = W.connected;
+  $('homeNote').textContent = '';
   core.subscribe();
   followLogs();
   await refreshCharacter();
@@ -237,5 +303,5 @@ core.onLost = () => {
   following = null;
   void connect();
 };
-setInterval(() => void (page === 'home' || page === 'voice' ? refreshFloors() : undefined), 5000);
+setInterval(() => void (page === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
