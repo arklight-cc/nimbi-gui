@@ -14,8 +14,8 @@ export function roomAt(hour: number): Room {
   return 'night';
 }
 
-/** The colours for a room: light but at night. */
-export const themeOf = (room: Room): 'light' | 'dark' => (room === 'night' ? 'dark' : 'light');
+/** The colours for a room: light in the morning and day, dark in the evening and at night. */
+export const themeOf = (room: Room): 'light' | 'dark' => (room === 'evening' || room === 'night' ? 'dark' : 'light');
 
 /** The room shown: a chosen theme keeps its own (light: day, dark: night); auto goes by the hour. */
 export function roomFor(setting: ThemeSetting, hour: number): Room {

@@ -75,7 +75,7 @@ const ja = {
   themeAuto: '時間で変える',
   themeLight: '明るい',
   themeDark: '暗い',
-  themeAutoHint: '「時間で変える」は、部屋の絵を朝（5時〜）・昼（9時〜）・夕方（16時〜）・夜（19時〜）と変えます。夜だけ暗い色です。時計を押すと、次の時間の部屋を1分だけ見られます。',
+  themeAutoHint: '「時間で変える」は、部屋の絵を朝（5時〜）・昼（9時〜）・夕方（16時〜）・夜（19時〜）と変えます。夕方と夜は暗い色です。時計を押すと、次の時間の部屋を1分だけ見られます。',
 } as const;
 
 export type Words = { [K in keyof typeof ja]: string };
@@ -153,7 +153,7 @@ const en: Words = {
   themeAuto: 'By the time',
   themeLight: 'Light',
   themeDark: 'Dark',
-  themeAutoHint: '"By the time" changes her room through morning (from 5), day (9), evening (16) and night (19); only the night is dark. Click the clock to see the next room for a minute.',
+  themeAutoHint: '"By the time" changes her room through morning (from 5), day (9), evening (16) and night (19); the evening and night are dark. Click the clock to see the next room for a minute.',
 };
 
 export const languages: Record<string, Words> = { ja, en };

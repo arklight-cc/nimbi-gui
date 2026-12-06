@@ -5,7 +5,8 @@ describe('theme', () => {
   it('follows the time of day when set to auto', () => {
     expect(themeAt('auto', 4)).toBe('dark');
     expect(themeAt('auto', 5)).toBe('light');
-    expect(themeAt('auto', 18)).toBe('light');
+    expect(themeAt('auto', 15)).toBe('light');
+    expect(themeAt('auto', 16)).toBe('dark');
     expect(themeAt('auto', 19)).toBe('dark');
   });
   it('shows the room of the hour', () => {
