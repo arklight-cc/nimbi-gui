@@ -62,7 +62,7 @@ button.chip.close:hover { background: var(--error-bg); border-color: var(--error
 .name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 6vw, 72px); line-height: 1.05; letter-spacing: -1.5px; }
 .kana { font-weight: 700; color: var(--primary); background: var(--glass); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: 2px 14px; backdrop-filter: blur(12px); }
 .card { background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--line-soft); border-radius: var(--r-xl); }
-.said { padding: 16px 22px; max-width: 640px; }
+.said { padding: 16px 22px; }
 .said header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .said header .mono { margin-left: auto; }
 .said p { margin: 0; font-size: 16px; line-height: 26px; font-weight: 500; user-select: text; white-space: pre-wrap; word-break: break-word; max-height: 5.2em; overflow: auto; }
