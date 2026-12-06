@@ -22,7 +22,8 @@
   <symbol id="i-max" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
   <symbol id="i-restore" viewBox="0 0 24 24"><rect x="5" y="8" width="11" height="11" rx="1.5"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H17.5A1.5 1.5 0 0 1 19 6.5V14.5A1.5 1.5 0 0 1 17.5 16H16"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-drag" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
@@ -50,36 +51,42 @@
   <aside class="stage side" id="stageSide">
     <div class="glow"></div>
     <div class="floor"></div>
-    <div class="away" hidden><svg><use href="#i-drag"/></svg><div data-t="avatarOutside"></div><div class="hint" data-t="dragIn"></div></div>
-    <div class="hint inside" data-t="dragOut"></div>
+    <div class="away" hidden><div data-t="avatarOutside"></div></div>
   </aside>
 
   <main>
     <section class="page on" id="page-home">
-      <div class="stage room" id="stageHome">
-        <div class="glow"></div>
-        <div class="floor"></div>
-        <div class="roomChips"><span class="chip" id="stateChip">…</span><span class="chip off" id="callChip" hidden></span></div>
-        <div class="away" hidden><svg><use href="#i-drag"/></svg><div data-t="avatarOutside"></div><div class="hint" data-t="dragIn"></div></div>
-        <div class="hint inside" data-t="dragOut"></div>
-      </div>
-      <div class="talk card">
-        <div class="msgs" id="msgs"><div class="empty" id="msgsEmpty"></div></div>
+      <aside class="talk card">
+        <div class="modes">
+          <button class="mode on" data-mode="chat"><svg><use href="#i-chat"/></svg><span data-t="modeChat"></span></button>
+          <button class="mode" data-mode="vc"><svg><use href="#i-phone"/></svg><span data-t="modeVc"></span></button>
+        </div>
+        <div class="msgs" id="msgs"></div>
         <div class="bar">
-          <div class="modes">
-            <button class="mode on" data-mode="chat"><svg><use href="#i-chat"/></svg><span data-t="modeChat"></span></button>
-            <button class="mode" data-mode="vc"><svg><use href="#i-phone"/></svg><span data-t="modeVc"></span></button>
-          </div>
           <input type="text" id="say" autocomplete="off">
           <button class="send" id="send" aria-label="send"><svg><use href="#i-send"/></svg></button>
-          <button class="b vcOnly" id="callBtn"></button>
-          <button class="b vcOnly" data-run="stop" data-t="stopTalking"></button>
+        </div>
+      </aside>
+      <div class="center">
+        <div class="stage room" id="stageHome">
+          <div class="glow"></div>
+          <div class="floor"></div>
+          <div class="roomChips"><span class="chip" id="stateChip">…</span><span class="chip off" id="callChip" hidden></span></div>
+          <div class="nameTag" id="nameTag"></div>
+          <div class="away" hidden><svg><use href="#i-in"/></svg><div data-t="avatarOutside"></div><div class="hint" data-t="bringInHint"></div></div>
+        </div>
+        <div class="controls">
+          <button class="round" id="callBtn"><svg><use href="#i-phone"/></svg></button>
+          <button class="round" data-run="stop" id="stopBtn"><svg><use href="#i-stop"/></svg></button>
+          <button class="round" id="sleepBtn"><svg><use id="sleepIcon" href="#i-moon"/></svg></button>
+          <span class="sep"></span>
+          <button class="pill" id="avatarBtn"><svg><use id="avatarIcon" href="#i-out"/></svg><span id="avatarText"></span></button>
         </div>
         <div class="note" id="homeNote"></div>
       </div>
     </section>
 
-<section class="page" id="page-character">
+    <section class="page" id="page-character">
       <h2 data-t="character"></h2>
       <div class="card list">
         <div class="row"><span class="k" data-t="name"></span><span id="cName">…</span></div>

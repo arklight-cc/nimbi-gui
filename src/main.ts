@@ -17,8 +17,6 @@ interface DesktopBridge {
   undock(): void;
   /** Whether she is inside the GUI now, and when that changes. */
   onDocked(cb: (inside: boolean) => void): void;
-  /** She is dragged over the GUI (dropped now she would come in). */
-  onOver(cb: (over: boolean) => void): void;
   onMaximized(cb: (max: boolean) => void): void;
   minimize(): void;
   maximize(): void;
@@ -56,17 +54,24 @@ if (desktop) {
   });
 } else for (const id of ['min', 'max']) $(id).hidden = true;
 
-// her avatar: dragged out she goes on the desktop, dragged back onto the GUI she comes in (the desktop does the
-// dragging). Where she was last is kept for the next start.
+// her avatar: the button under her puts her out (she sinks into the bottom of her place and rises from the
+// bottom of the screen) and brings her back the same way; the desktop moves her. Where she was last is kept.
 const awayNotes = () => document.querySelectorAll<HTMLElement>('.stage .away');
-/** Her window in the stage shown now: as tall as it (the hint under her left visible), her shape wide, in the middle. */
+/** Her window in the stage shown now: as tall as it, her shape wide, in the middle (her feet at its bottom). */
 function stageRect(): Rect {
   const r = $(page === 'home' ? 'stageHome' : 'stageSide').getBoundingClientRect();
-  const height = r.height - 24;
-  const width = Math.min(r.width, height * 0.62);
-  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y), width: Math.round(width), height: Math.round(height) };
+  const height = r.height - 6;
+  const width = Math.min(r.width - 6, height * 0.62);
+  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + 3), width: Math.round(width), height: Math.round(height) };
 }
 const tellStage = () => desktop?.stage(stageRect());
+let inside = false;
+function showAvatar() {
+  document.body.classList.toggle('away', !inside);
+  for (const a of awayNotes()) a.hidden = inside;
+  $('avatarIcon').setAttribute('href', inside ? '#i-out' : '#i-in');
+  $('avatarText').textContent = inside ? W.putOutside : W.bringIn;
+}
 if (desktop) {
   const watch = new ResizeObserver(tellStage);
   watch.observe($('stageHome'));
@@ -74,15 +79,17 @@ if (desktop) {
   tellStage();
   if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
   let first = true;
-  desktop.onDocked((inside) => {
-    document.body.classList.toggle('away', !inside);
-    for (const a of awayNotes()) a.hidden = inside;
+  desktop.onDocked((v) => {
+    inside = v;
+    showAvatar();
     // her place for next time: not the answer at the start (before she is in)
-    if (!first) localStorage.setItem('avatar', inside ? 'inside' : 'outside');
+    if (!first) localStorage.setItem('avatar', v ? 'inside' : 'outside');
     first = false;
   });
-  desktop.onOver((over) => document.body.classList.toggle('over', over));
+  $('avatarBtn').addEventListener('click', () => (inside ? desktop.undock() : desktop.dock()));
+  showAvatar();
 } else {
+  $('avatarBtn').hidden = true;
   document.body.classList.add('away');
   for (const a of awayNotes()) a.hidden = false;
 }
@@ -169,15 +176,25 @@ function showCall() {
   chip.hidden = call === null;
   chip.className = call ? 'chip live' : 'chip off';
   chip.textContent = call ? W.inCall : W.notInCall;
-  $('callBtn').textContent = call ? W.leaveCall : W.joinCall;
+  const b = $('callBtn');
+  b.className = `round ${call ? 'leave' : 'join'}`;
+  b.title = call ? W.leaveCall : W.joinCall;
 }
 $('callBtn').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
 showCall();
+
+let sleeping = false;
+$('sleepBtn').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('homeNote')));
+$('stopBtn').title = W.stopTalking;
 
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
   $('stateChip').textContent = state ? W[state] : (r.lines[0] ?? '…');
+  // one button: sleep while she is up, wake while she is not
+  sleeping = !!state && state !== 'awake';
+  $('sleepIcon').setAttribute('href', sleeping ? '#i-sun' : '#i-moon');
+  $('sleepBtn').title = sleeping ? W.wake : W.sleepNow;
 }
 
 async function refreshFloors() {
@@ -196,6 +213,7 @@ async function refreshCharacter() {
   const name = String(configValue(cfg.lines, 'persona.name') ?? '') || welcome;
   $('cName').textContent = name;
   $('charName').textContent = name;
+  $('nameTag').textContent = name;
   $('charInitial').textContent = [...name][0]?.toUpperCase() ?? 'n';
   showIcon();
   $('cPersona').textContent = dir;
