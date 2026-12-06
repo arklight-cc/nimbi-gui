@@ -131,6 +131,8 @@ function placeHer() {
     width: `${Math.round(width)}px`,
     height: `${Math.round(height)}px`,
   });
+  // out: her frame's top one pixel above the window's bottom
+  frame.style.setProperty('--down', `${Math.round(layer.clientHeight - (said.y - height * UPPER - her.y) - 1)}px`);
 }
 let inside = false;
 function showAvatar() {
