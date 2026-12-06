@@ -62,8 +62,8 @@ const ja = {
   callLive: '通話中 — クリックで終了',
   chat: 'チャット',
   chatSub: 'テキストで話す',
-  characterSub: '名前・性格',
-  voiceSub: '聞き取り・音',
+  characterSub: 'ペルソナ・切替',
+  voiceSub: 'ボイス・環境音',
   sleepSub: 'おやすみモード',
   wakeSub: '起こしてあげる',
   outsideSub: 'デスクトップへ移動',
@@ -75,7 +75,7 @@ const ja = {
   themeAuto: '時間で変える',
   themeLight: '明るい',
   themeDark: '暗い',
-  themeAutoHint: '「時間で変える」は、朝6時から夕方6時まで明るく、それ以外は暗くします。',
+  themeAutoHint: '「時間で変える」は、部屋の絵を昼（6時〜）・夕焼け（16時〜）・夕暮れ（18時〜）・夜（19時〜）と変え、夕方6時までは明るい色、それからは暗い色にします。時計を押すと、次の時間の部屋を1分だけ見られます。',
 } as const;
 
 export type Words = { [K in keyof typeof ja]: string };
@@ -140,8 +140,8 @@ const en: Words = {
   callLive: 'In the call — click to leave',
   chat: 'Chat',
   chatSub: 'Talk in text',
-  characterSub: 'Name, persona',
-  voiceSub: 'Hearing, sound',
+  characterSub: 'Persona, switch',
+  voiceSub: 'Voice, sounds',
   sleepSub: 'Put her to bed',
   wakeSub: 'Wake her up',
   outsideSub: 'Onto the desktop',
@@ -153,7 +153,7 @@ const en: Words = {
   themeAuto: 'By the time',
   themeLight: 'Light',
   themeDark: 'Dark',
-  themeAutoHint: '"By the time" is light from 6 in the morning to 6 in the evening, and dark otherwise.',
+  themeAutoHint: '"By the time" changes her room through day (from 6), sunset (16), dusk (18) and night (19), light colours until 18 and dark after. Click the clock to see the next room for a minute.',
 };
 
 export const languages: Record<string, Words> = { ja, en };

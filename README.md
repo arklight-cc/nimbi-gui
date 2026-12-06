@@ -15,7 +15,7 @@ Any other GUI page can be given instead.
     pnpm test
 
 - `src/theme.css`: the two sets of colours (light, dark), the fonts, spacing. A new look is a change of this file.
-- `assets/`: copied into `dist/` at build. `fonts/` (shipped); `room-light.jpg` and `room-dark.jpg`, her room's
+- `assets/`: copied into `dist/` at build. `fonts/` (shipped); `room-day.jpg`, `room-sunset.jpg`, `room-dusk.jpg` and `room-night.jpg`, her room's
   pictures, are the owner's own and not in the repository (without them the room is a soft gradient).
 - `src/i18n.ts`: the GUI's own words (Japanese, English). Its language follows the system.
 - `design/`: the mockups agreed with the owner. Every version tried is tagged (`gui-v1`, ...).

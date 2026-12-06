@@ -46,7 +46,6 @@
   --line: #cbd5e1;
   --line-soft: #dde4ee;
   --scrim: 248 250 252;
-  --room-image: url(room-light.jpg);
   --room-light: radial-gradient(120% 90% at 30% 20%, #fffdf4 0%, #f3f0e6 38%, #e3e9ef 70%, #d5dee8 100%);
   color-scheme: light;
 }
@@ -68,7 +67,12 @@
   --line: #4a526b;
   --line-soft: #2e3548;
   --scrim: 10 12 18;
-  --room-image: url(room-dark.jpg);
   --room-light: radial-gradient(120% 90% at 30% 20%, #3a3550 0%, #262a3d 40%, #171a26 75%, #0e1018 100%);
   color-scheme: dark;
 }
+
+/* her room's pictures (assets/, the owner's own): one for each part of the day */
+:root[data-room='day'] { --room-image: url(room-day.jpg); }
+:root[data-room='sunset'] { --room-image: url(room-sunset.jpg); }
+:root[data-room='dusk'] { --room-image: url(room-dusk.jpg); }
+:root[data-room='night'] { --room-image: url(room-night.jpg); }

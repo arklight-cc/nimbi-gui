@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, readSetting, themeAt } from '../src/theme.ts';
+import { clock, readSetting, roomAt, roomFor, themeAt } from '../src/theme.ts';
 
 describe('theme', () => {
   it('follows the time of day when set to auto', () => {
@@ -8,6 +8,16 @@ describe('theme', () => {
     expect(themeAt('auto', 17)).toBe('light');
     expect(themeAt('auto', 18)).toBe('dark');
     expect(themeAt('auto', 0)).toBe('dark');
+  });
+  it('shows the room of the hour', () => {
+    expect(roomAt(6)).toBe('day');
+    expect(roomAt(15)).toBe('day');
+    expect(roomAt(16)).toBe('sunset');
+    expect(roomAt(18)).toBe('dusk');
+    expect(roomAt(19)).toBe('night');
+    expect(roomAt(3)).toBe('night');
+    expect(roomFor('light', 22)).toBe('day');
+    expect(roomFor('dark', 10)).toBe('night');
   });
   it('keeps a chosen one at any hour', () => {
     expect(themeAt('light', 23)).toBe('light');

@@ -8,7 +8,7 @@
  */
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
-import { clock, readSetting, themeAt, type ThemeSetting } from './theme.ts';
+import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
 
 type Rect = { x: number; y: number; width: number; height: number };
 interface DesktopBridge {
@@ -37,18 +37,29 @@ for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textCont
 $('lFind').setAttribute('placeholder', W.find);
 document.documentElement.lang = ja ? 'ja' : 'en';
 
-// light or dark: by the time of day unless chosen in the settings
+// light or dark, and her room's picture: by the time of day unless chosen in the settings. A click on the clock
+// shows the next room for a while (as on the owner's Stitch page), then the hour's again.
 let themeSetting: ThemeSetting = readSetting(localStorage.getItem('theme'));
+let preview: { room: Room; until: number } | null = null;
 function applyTheme() {
-  document.documentElement.dataset.theme = themeAt(themeSetting, new Date().getHours());
+  if (preview && Date.now() > preview.until) preview = null;
+  const room = preview?.room ?? roomFor(themeSetting, new Date().getHours());
+  document.documentElement.dataset.room = room;
+  document.documentElement.dataset.theme = themeOf(room);
   for (const b of document.querySelectorAll<HTMLElement>('#themes button')) b.classList.toggle('on', b.dataset.pick === themeSetting);
 }
 for (const b of document.querySelectorAll<HTMLElement>('#themes button'))
   b.addEventListener('click', () => {
     themeSetting = readSetting(b.dataset.pick ?? null);
     localStorage.setItem('theme', themeSetting);
+    preview = null;
     applyTheme();
   });
+$('clockBtn').addEventListener('click', () => {
+  const now = (document.documentElement.dataset.room ?? 'day') as Room;
+  preview = { room: ROOMS[(ROOMS.indexOf(now) + 1) % ROOMS.length]!, until: Date.now() + 60_000 };
+  applyTheme();
+});
 applyTheme();
 
 // the date and the time at the top (and the theme, when the hour turns)

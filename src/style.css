@@ -38,7 +38,7 @@ button { cursor: pointer; }
 .status { gap: var(--gap); }
 .caption { gap: 4px; }
 .chip {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; white-space: nowrap; flex: none;
   background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--line-soft); border-radius: var(--r-md);
   font-weight: 700; letter-spacing: 0.4px; transition: border-color var(--fast), color var(--fast), background var(--fast);
 }
@@ -156,7 +156,7 @@ button.chip.close:hover { background: var(--error-bg); border-color: var(--error
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 3px solid transparent; background-clip: padding-box; }
 
 /* narrow windows: the left chips lose their words */
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .menu .chip span { display: none; }
   .menu .chip { width: 40px; padding: 0; justify-content: center; }
   .clock .soft { display: none; }
