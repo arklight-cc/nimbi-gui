@@ -113,25 +113,26 @@ document.addEventListener('keydown', (e) => {
 // her avatar: the open place on the left is hers. The wide tile puts her out (she sinks into the bottom of her
 // place and rises from the bottom of the screen) and brings her back the same way; the desktop moves her.
 /**
- * Her place: the open area on the left. She is large (UPPER of her shows above the box of what she said last) and
- * goes on under the GUI: her frame runs to the bottom of the window, and the GUI's boxes are cut out of her, so they
- * are in front of her.
+ * Her place: the open area on the left. She is shown from the waist up (the owner): her waist is at the top of the
+ * box of what she said last, and below it she goes under that box and no further. The GUI's boxes are cut out of her,
+ * so they are in front of her.
  */
 const UPPER = 0.58;
 const box = (r: DOMRect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) });
 function stageView(): Rect {
   const her = document.querySelector('.her')!.getBoundingClientRect();
-  return { x: 0, y: Math.round(her.y), width: Math.round(innerWidth), height: Math.round(innerHeight - her.y) };
+  const said = document.querySelector('.said')!.getBoundingClientRect();
+  return { x: 0, y: Math.round(her.y), width: Math.round(innerWidth), height: Math.round(said.bottom - her.y) };
 }
 function stageRect(): Rect {
   const her = document.querySelector('.her')!.getBoundingClientRect();
   const said = document.querySelector('.said')!.getBoundingClientRect();
-  // no taller than the screen: Windows shrinks a window taller than it (and she with it)
+  // no taller than the screen: Windows shrinks a window taller than it (and she with it). Her waist stays at the box.
   const height = Math.min((said.y - her.y) / UPPER, screen.availHeight - 16);
   const width = height * 0.62;
   // her middle a little right of the area's, so her name under her on the left stays clear
   const middle = her.x + her.width * 0.6;
-  return { x: Math.round(middle - width / 2), y: Math.round(her.y), width: Math.round(width), height: Math.round(height) };
+  return { x: Math.round(middle - width / 2), y: Math.round(said.y - height * UPPER), width: Math.round(width), height: Math.round(height) };
 }
 /** The GUI's boxes that may be over her. */
 const overHer = () =>
