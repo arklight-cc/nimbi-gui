@@ -3,59 +3,85 @@
  * The pages use only these names, so a new look is a change of this file alone.
  */
 :root {
-  /* glass: the window itself is acrylic (the desktop sets it); these are the panels laid on it */
-  --glass: rgba(255, 255, 255, 0.42);
-  --panel: rgba(255, 255, 255, 0.6);
-  --panel-soft: rgba(255, 255, 255, 0.34);
-  --line: rgba(0, 0, 0, 0.09);
-  --line-strong: rgba(0, 0, 0, 0.18);
+  /* glass: the window itself is acrylic (the desktop sets it); these are the layers laid on it */
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(244, 241, 255, 0.42));
+  --topbar: rgba(255, 255, 255, 0.35);
+  --panel: rgba(255, 255, 255, 0.66);
+  --panel-hover: rgba(255, 255, 255, 0.85);
+  --panel-soft: rgba(255, 255, 255, 0.3);
+  --line: rgba(30, 20, 60, 0.08);
+  --line-strong: rgba(30, 20, 60, 0.16);
+  --edge: rgba(255, 255, 255, 0.75);
+  --shadow: 0 1px 2px rgba(30, 20, 60, 0.06), 0 6px 20px rgba(30, 20, 60, 0.06);
+
+  /* her stage: a soft light behind her and a shadow under her */
+  --stage-bg: linear-gradient(180deg, rgba(236, 230, 255, 0.55), rgba(255, 236, 246, 0.45));
+  --stage-glow: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+  --stage-floor: radial-gradient(closest-side, rgba(60, 40, 110, 0.18), rgba(60, 40, 110, 0));
+  --drop: rgba(124, 92, 255, 0.16);
 
   /* text */
-  --text: #2c2c2a;
-  --text-soft: #5f5e5a;
-  --text-faint: #888780;
+  --text: #24212e;
+  --text-soft: #5d5870;
+  --text-faint: #8d889c;
 
-  /* accent (the selected menu item, sliders, the main button) */
-  --accent: #378add;
-  --accent-soft: rgba(55, 138, 221, 0.16);
-  --accent-text: #0c447c;
+  /* accent (the selected menu item, the gauge, the main button) */
+  --accent: #7c5cff;
+  --accent-2: #ff7eb6;
+  --accent-soft: rgba(124, 92, 255, 0.14);
+  --accent-text: #4b2fd1;
   --on-accent: #ffffff;
-  --danger: #a32d2d;
-  --good: #3b6d11;
+  --danger: #c2334d;
+  --danger-soft: rgba(194, 51, 77, 0.1);
+  --good: #2f9e5b;
+  --close-hover: #e81123;
 
   /* type */
-  --font: "Segoe UI Variable", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
+  --font: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, "MS Gothic", monospace;
   --size: 14px;
   --size-small: 12px;
-  --size-big: 20px;
+  --size-big: 28px;
+  --size-state: 22px;
 
   /* shape and space */
-  --radius: 8px;
-  --radius-card: 12px;
-  --gap: 12px;
-  --pad: 14px;
+  --radius: 10px;
+  --radius-card: 16px;
+  --gap: 14px;
+  --pad: 18px;
 
-  /* layout */
-  --topbar-height: 44px;
-  --stage-width: 200px;
+  /* layout: her stage is a share of the window's width, within these */
+  --topbar-height: 52px;
+  --stage-width: clamp(240px, 36%, 460px);
+  --stage-width-away: 150px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --glass: rgba(32, 32, 32, 0.45);
-    --panel: rgba(255, 255, 255, 0.08);
-    --panel-soft: rgba(255, 255, 255, 0.05);
-    --line: rgba(255, 255, 255, 0.09);
-    --line-strong: rgba(255, 255, 255, 0.2);
-    --text: #f1efe8;
-    --text-soft: #b4b2a9;
-    --text-faint: #888780;
-    --accent: #85b7eb;
-    --accent-soft: rgba(133, 183, 235, 0.18);
-    --accent-text: #b5d4f4;
-    --on-accent: #042c53;
-    --danger: #f09595;
-    --good: #97c459;
+    --glass: linear-gradient(160deg, rgba(30, 28, 40, 0.6), rgba(22, 20, 32, 0.5));
+    --topbar: rgba(255, 255, 255, 0.03);
+    --panel: rgba(255, 255, 255, 0.07);
+    --panel-hover: rgba(255, 255, 255, 0.12);
+    --panel-soft: rgba(255, 255, 255, 0.04);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --edge: rgba(255, 255, 255, 0.1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.18);
+    --stage-bg: linear-gradient(180deg, rgba(124, 92, 255, 0.14), rgba(255, 126, 182, 0.08));
+    --stage-glow: radial-gradient(closest-side, rgba(170, 150, 255, 0.3), rgba(170, 150, 255, 0));
+    --stage-floor: radial-gradient(closest-side, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
+    --drop: rgba(160, 140, 255, 0.2);
+    --text: #f1eff8;
+    --text-soft: #b9b4cc;
+    --text-faint: #8a859c;
+    --accent: #a593ff;
+    --accent-2: #ff9cc8;
+    --accent-soft: rgba(165, 147, 255, 0.16);
+    --accent-text: #cfc5ff;
+    --on-accent: #1b1240;
+    --danger: #ff8a9c;
+    --danger-soft: rgba(255, 138, 156, 0.12);
+    --good: #6fd497;
   }
 }

@@ -8,72 +8,116 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="top">
-  <span class="name"><span class="dot" id="conn"></span><span id="charName">nimbi</span></span>
-  <button class="tab on" data-page="home" data-t="home"></button>
-  <button class="tab" data-page="character" data-t="character"></button>
-  <button class="tab" data-page="voice" data-t="voice"></button>
-  <button class="tab" data-page="logs" data-t="logs"></button>
-  <span class="grow"></span>
-  <button class="win" id="close" aria-label="close">✕</button>
+<svg class="defs" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><rect x="5" y="8" width="11" height="11" rx="1.5"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H17.5A1.5 1.5 0 0 1 19 6.5V14.5A1.5 1.5 0 0 1 17.5 16H16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-drag" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="brand">
+    <span class="avatar"><img id="charImg" alt="" hidden><span id="charInitial">n</span></span>
+    <span class="brandText"><span class="charName" id="charName">nimbi</span><span class="conn"><span class="dot" id="conn"></span><span id="connText"></span></span></span>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-page="home"><svg><use href="#i-home"/></svg><span data-t="home"></span></button>
+    <button class="tab" data-page="character"><svg><use href="#i-person"/></svg><span data-t="character"></span></button>
+    <button class="tab" data-page="voice"><svg><use href="#i-wave"/></svg><span data-t="voice"></span></button>
+    <button class="tab" data-page="logs"><svg><use href="#i-list"/></svg><span data-t="logs"></span></button>
+  </nav>
+  <div class="winButtons">
+    <button class="win" id="min" aria-label="minimize"><svg><use href="#i-min"/></svg></button>
+    <button class="win" id="max" aria-label="maximize"><svg><use id="maxIcon" href="#i-max"/></svg></button>
+    <button class="win close" id="close" aria-label="close"><svg><use href="#i-close"/></svg></button>
+  </div>
+</header>
+
+<div class="frame">
+  <aside class="stage" id="stage">
+    <div class="glow"></div>
+    <div class="floor"></div>
+    <div class="away" id="away" hidden>
+      <svg><use href="#i-drag"/></svg>
+      <div data-t="avatarOutside"></div>
+      <div class="hint" data-t="dragIn"></div>
+    </div>
+    <div class="hint inside" id="dragOut" data-t="dragOut"></div>
+  </aside>
+
+  <main>
+    <section class="page on" id="page-home">
+      <div class="hero card">
+        <div class="label" data-t="now"></div>
+        <div class="state" id="state">…</div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="bubble card">
+        <div class="label" data-t="lastSaid"></div>
+        <div class="said" id="lastSaid">—</div>
+      </div>
+      <div class="grid2">
+        <div class="card tile"><div class="label" data-t="repliesHere"></div><div class="value" id="replies">0</div></div>
+        <div class="card tile">
+          <div class="label" data-t="voiceFloor"></div>
+          <div class="value"><span id="floor">…</span><span class="unit">dB</span></div>
+          <div class="gauge"><div class="fill" id="floorBar"></div></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="act" data-run="tone"><svg><use href="#i-bell"/></svg><span data-t="trySound"></span></button>
+        <button class="act" data-run="stop"><svg><use href="#i-stop"/></svg><span data-t="stopTalking"></span></button>
+        <button class="act" data-run="sleep now"><svg><use href="#i-moon"/></svg><span data-t="sleepNow"></span></button>
+        <button class="act" data-run="sleep wake"><svg><use href="#i-sun"/></svg><span data-t="wake"></span></button>
+        <button class="act warn" data-run="restart"><svg><use href="#i-restart"/></svg><span data-t="restart"></span></button>
+      </div>
+      <div class="note" id="homeNote"></div>
+    </section>
+
+    <section class="page" id="page-character">
+      <h2 data-t="character"></h2>
+      <div class="card list">
+        <div class="row"><span class="k" data-t="name"></span><span id="cName">…</span></div>
+        <div class="row"><span class="k" data-t="language"></span><span id="cLang">…</span></div>
+        <div class="row"><span class="k" data-t="persona"></span><span class="mono" id="cPersona">…</span></div>
+        <div class="row"><span class="k" data-t="icon"></span><span class="mono" id="cIcon">…</span></div>
+      </div>
+      <div class="note" data-t="characterLater"></div>
+    </section>
+
+    <section class="page" id="page-voice">
+      <h2 data-t="voice"></h2>
+      <div class="card">
+        <div class="label" data-t="hearing"></div>
+        <div class="mono" id="vol">…</div>
+      </div>
+      <div class="card list">
+        <div class="row"><span class="k" data-t="voiceFloor"></span><input type="number" id="vVoice" step="1" min="-80" max="0"><span class="unit">dB</span></div>
+        <div class="row"><span class="k" data-t="quietFloor"></span><input type="number" id="vQuiet" step="1" min="-80" max="0"><span class="unit">dB</span></div>
+        <div class="row buttonsRow"><button class="b main" id="vSet" data-t="fix"></button><button class="b" id="vAuto" data-t="followVoice"></button><span class="note" id="vNote"></span></div>
+      </div>
+      <div class="note" data-t="voiceLater"></div>
+    </section>
+
+    <section class="page" id="page-logs">
+      <div class="row tools">
+        <input type="text" id="lFind" data-t-placeholder="find">
+        <select id="lKind"><option value="" data-t="all"></option><option value="warn" data-t="problems"></option></select>
+      </div>
+      <div class="card logs mono" id="lines"></div>
+    </section>
+  </main>
 </div>
-<main>
-  <section class="page on" id="page-home">
-    <div class="home">
-      <div class="stage" id="stage">
-        <span class="away" id="away" hidden data-t="avatarOutside"></span>
-        <button class="b" id="dock"></button>
-      </div>
-      <div class="side">
-        <div class="card"><div class="label" data-t="now"></div><div id="state">…</div></div>
-        <div class="grid2">
-          <div class="card"><div class="label" data-t="repliesHere"></div><div class="value" id="replies">0</div></div>
-          <div class="card"><div class="label" data-t="voiceFloor"></div><div class="value" id="floor">…</div></div>
-        </div>
-        <div class="card"><div class="label" data-t="lastSaid"></div><div id="lastSaid">—</div></div>
-        <div class="buttons">
-          <button class="b" data-run="tone" data-t="trySound"></button>
-          <button class="b" data-run="stop" data-t="stopTalking"></button>
-          <button class="b" data-run="sleep now" data-t="sleepNow"></button>
-          <button class="b" data-run="sleep wake" data-t="wake"></button>
-          <button class="b" data-run="restart" data-t="restart"></button>
-        </div>
-        <div class="note" id="homeNote"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="page stack" id="page-character">
-    <div class="card">
-      <div class="row"><span class="k label" data-t="name"></span><span id="cName">…</span></div>
-      <div class="row"><span class="k label" data-t="language"></span><span id="cLang">…</span></div>
-      <div class="row"><span class="k label" data-t="persona"></span><span class="mono" id="cPersona">…</span></div>
-      <div class="row"><span class="k label" data-t="icon"></span><span class="mono" id="cIcon">…</span></div>
-    </div>
-    <div class="note" data-t="characterLater"></div>
-  </section>
-
-  <section class="page stack" id="page-voice">
-    <div class="card">
-      <div class="label" data-t="hearing"></div>
-      <div class="mono" id="vol">…</div>
-    </div>
-    <div class="card">
-      <div class="row"><span class="k" data-t="voiceFloor"></span><input type="number" id="vVoice" step="1" min="-80" max="0"> dB</div>
-      <div class="row"><span class="k" data-t="quietFloor"></span><input type="number" id="vQuiet" step="1" min="-80" max="0"> dB</div>
-      <div class="row"><button class="b main" id="vSet" data-t="fix"></button><button class="b" id="vAuto" data-t="followVoice"></button><span class="note" id="vNote"></span></div>
-    </div>
-    <div class="note" data-t="voiceLater"></div>
-  </section>
-
-  <section class="page" id="page-logs">
-    <div class="row tools">
-      <input type="text" id="lFind" data-t-placeholder="find">
-      <select id="lKind"><option value="" data-t="all"></option><option value="warn" data-t="problems"></option></select>
-    </div>
-    <div class="card logs mono" id="lines"></div>
-  </section>
-</main>
 <script type="module" src="main.js"></script>
 </body>
 </html>

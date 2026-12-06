@@ -10,12 +10,18 @@ type Rect = { x: number; y: number; width: number; height: number };
 interface DesktopBridge {
   /** The GUI's display language setting ('' follows the system). */
   language: string;
-  /** Put her avatar in this part of the GUI window (CSS pixels from the window's content corner). */
-  dock(rect: Rect): void;
-  /** Put her back on the desktop. */
+  /** Where her place in the GUI is (CSS pixels from the window's content corner). */
+  stage(rect: Rect): void;
+  /** Put her in her place in the GUI, or back on the desktop (she is also dragged in and out). */
+  dock(): void;
   undock(): void;
   /** Whether she is inside the GUI now, and when that changes. */
   onDocked(cb: (inside: boolean) => void): void;
+  /** She is dragged over the GUI (dropped now she would come in). */
+  onOver(cb: (over: boolean) => void): void;
+  onMaximized(cb: (max: boolean) => void): void;
+  minimize(): void;
+  maximize(): void;
   close(): void;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
@@ -34,43 +40,43 @@ const showPage = (name: string) => {
   page = name;
   for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.classList.toggle('on', t.dataset.page === name);
   for (const p of document.querySelectorAll<HTMLElement>('.page')) p.classList.toggle('on', p.id === `page-${name}`);
-  placeAvatar();
   void refresh();
 };
 for (const t of document.querySelectorAll<HTMLElement>('.tab')) t.addEventListener('click', () => showPage(t.dataset.page!));
 $('close').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
+if (desktop) {
+  $('min').addEventListener('click', () => desktop.minimize());
+  $('max').addEventListener('click', () => desktop.maximize());
+  desktop.onMaximized((max) => $('maxIcon').setAttribute('href', max ? '#i-restore' : '#i-max'));
+  $('top').addEventListener('dblclick', (e) => {
+    if (!(e.target as HTMLElement).closest('button')) desktop.maximize();
+  });
+} else for (const id of ['min', 'max']) $(id).hidden = true;
 
-// her avatar: inside on the home page while she is docked, on the desktop otherwise
-let inside = false;
-// where she was last (inside or on the desktop) is kept for the next start
-let wantInside = localStorage.getItem('avatar') !== 'outside';
+// her avatar: in her stage on the left while she is inside; dragged out she goes on the desktop, dragged back
+// onto the GUI she comes in (the desktop does the dragging). Where she was last is kept for the next start.
 function stageRect(): Rect {
   const r = $('stage').getBoundingClientRect();
-  // leave room for the button at the bottom
-  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height - 48) };
-}
-function placeAvatar() {
-  if (!desktop) return;
-  if (wantInside && page === 'home') desktop.dock(stageRect());
-  else desktop.undock();
-}
-function showDocked() {
-  $('dock').textContent = inside ? W.putOutside : W.bringIn;
-  $('away').hidden = inside;
+  // the hint under her stays visible
+  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height - 26) };
 }
 if (desktop) {
-  desktop.onDocked((v) => {
-    inside = v;
-    showDocked();
+  new ResizeObserver(() => desktop.stage(stageRect())).observe($('stage'));
+  desktop.stage(stageRect());
+  if (localStorage.getItem('avatar') !== 'outside') desktop.dock();
+  let first = true;
+  desktop.onDocked((inside) => {
+    document.body.classList.toggle('away', !inside);
+    $('away').hidden = inside;
+    // her place for next time: not the answer at the start (before she is in)
+    if (!first) localStorage.setItem('avatar', inside ? 'inside' : 'outside');
+    first = false;
   });
-  $('dock').addEventListener('click', () => {
-    wantInside = !inside;
-    localStorage.setItem('avatar', wantInside ? 'inside' : 'outside');
-    placeAvatar();
-  });
-  window.addEventListener('resize', placeAvatar);
-  showDocked();
-} else $('dock').hidden = true;
+  desktop.onOver((over) => document.body.classList.toggle('over', over));
+} else {
+  document.body.classList.add('away');
+  $('away').hidden = false;
+}
 
 // the core
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -97,15 +103,23 @@ function setCall(v: boolean) {
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
-  const parts = [state ? W[state] : (r.lines[0] ?? '…')];
-  if (call !== null) parts.push(call ? W.inCall : W.notInCall);
-  $('state').textContent = parts.join('・');
+  $('state').textContent = state ? W[state] : (r.lines[0] ?? '…');
+  const chips: HTMLElement[] = [];
+  if (call !== null) {
+    const c = document.createElement('span');
+    c.className = call ? 'chip live' : 'chip off';
+    c.textContent = call ? W.inCall : W.notInCall;
+    chips.push(c);
+  }
+  $('chips').replaceChildren(...chips);
 }
 
 async function refreshFloors() {
   const r = await core.run('vol');
   const f = parseFloors(r.lines[0] ?? '');
-  $('floor').textContent = f ? `${f.voice} dB` : '—';
+  $('floor').textContent = f ? String(f.voice) : '—';
+  // the floor on a scale from -80 dB (hears everything) to 0
+  $('floorBar').style.width = f ? `${Math.max(0, Math.min(100, ((f.voice + 80) / 80) * 100))}%` : '0';
   $('vol').textContent = r.lines.join('\n');
   if (f && document.activeElement !== $('vVoice') && document.activeElement !== $('vQuiet')) {
     $<HTMLInputElement>('vVoice').value = String(f.voice);
@@ -119,9 +133,25 @@ async function refreshCharacter() {
   const name = String(configValue(cfg.lines, 'persona.name') ?? '') || welcome;
   $('cName').textContent = name;
   $('charName').textContent = name;
+  $('charInitial').textContent = [...name][0]?.toUpperCase() ?? 'n';
+  showIcon();
   $('cPersona').textContent = dir;
   $('cLang').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? '—';
   $('cIcon').textContent = icon.code === 0 ? (icon.lines[0] ?? '') : W.none;
+}
+
+// the character's icon: the desktop serves it beside the page (none: her initial on a colour)
+function showIcon() {
+  const img = $<HTMLImageElement>('charImg');
+  img.onload = () => {
+    img.hidden = false;
+    $('charInitial').hidden = true;
+  };
+  img.onerror = () => {
+    img.hidden = true;
+    $('charInitial').hidden = false;
+  };
+  img.src = `character-icon.png?${Date.now()}`;
 }
 
 // logs: the last lines, then following
@@ -182,6 +212,7 @@ async function refresh() {
 let coreName = 'nimbi';
 async function connect(): Promise<void> {
   $('conn').className = 'dot';
+  $('connText').textContent = W.connecting;
   $('state').textContent = W.connecting;
   for (;;) {
     try {
@@ -193,6 +224,7 @@ async function connect(): Promise<void> {
     }
   }
   $('conn').className = 'dot ok';
+  $('connText').textContent = W.connected;
   core.subscribe();
   followLogs();
   await refreshCharacter();
@@ -200,6 +232,7 @@ async function connect(): Promise<void> {
 }
 core.onLost = () => {
   $('conn').className = 'dot bad';
+  $('connText').textContent = W.connecting;
   $('homeNote').textContent = W.lost;
   following = null;
   void connect();
