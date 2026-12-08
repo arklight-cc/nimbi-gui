@@ -29,6 +29,21 @@ function fakeWindow(answer: (line: string) => string[] = (l) => [l]) {
 }
 
 describe('the connection to the core', () => {
+  it('moves to another core without the page loading again: the old connection is lost, the next goes there with the new token', async () => {
+    const urls: string[] = [];
+    const w = fakeWindow();
+    const core = new Core('ws://a', 'one', (u) => (urls.push(u), w.connect()));
+    await core.connect();
+    let lost = 0;
+    core.onLost = () => void lost++;
+    core.moveTo('ws://b', 'two');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(lost).toBe(1);
+    await core.connect();
+    expect(urls).toEqual(['ws://a', 'ws://b']);
+    expect(w.sent.filter((m) => m.type === 'hello').map((m) => m.token)).toEqual(['one', 'two']);
+  });
+
   it('says hello with the token, runs commands, and passes the events it subscribed to', async () => {
     const w = fakeWindow((l) => (l === 'vol' ? ['owner: voice floor -30 dB, quiet floor -42 dB (following their voice)'] : []));
     const core = new Core('ws://x', 'secret', w.connect);

@@ -17,6 +17,8 @@ interface DesktopBridge {
   language: string;
   /** Her body page with its token, to draw her in this page while she is in ('' with no body). */
   bodyPage: string;
+  /** Another core took the place of the running one: its window, the token, and her body page for it. */
+  onMoved?(cb: (to: { url: string; token: string; bodyPage: string }) => void): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -625,6 +627,13 @@ core.onLost = () => {
 };
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
+// another character (or the same started again): the page stays, only the connection and her body move over
+desktop?.onMoved?.((to) => {
+  msgs.length = 0;
+  showMsgs();
+  if (to.bodyPage && frame.src) frame.src = to.bodyPage;
+  core.moveTo(to.url, to.token);
+});
 
 // the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
 // Saved into its files by the desktop; "save and apply" starts the running character's core again to take them

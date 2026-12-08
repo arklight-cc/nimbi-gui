@@ -25,8 +25,8 @@ export class Core {
   onLost: (() => void) | null = null;
 
   constructor(
-    private readonly url: string,
-    private readonly token: string,
+    private url: string,
+    private token: string,
     private readonly connectTo: (url: string) => Socket = (u) => new WebSocket(u) as unknown as Socket,
   ) {}
 
@@ -60,6 +60,16 @@ export class Core {
   }
 
   close(): void {
+    this.ws?.close();
+  }
+
+  /**
+   * Another core took the place of this one (another character, or the same started again): from now on connect
+   * there with this token. The page stays as it is; the lost connection is made again to the new one.
+   */
+  moveTo(url: string, token: string): void {
+    this.url = url;
+    this.token = token;
     this.ws?.close();
   }
 
