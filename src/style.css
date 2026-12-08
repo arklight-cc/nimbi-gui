@@ -222,3 +222,32 @@ button.item:hover, summary.item:hover { background: var(--raised); }
 .list dd input:not([type]), .list dd select { flex: 1; min-width: 0; height: 32px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); outline: none; color-scheme: light dark; }
 .list dd select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .sec > .seg { align-self: flex-start; }
+
+/* the editor: persona sections fold like the rows; fields of one size; the .env's values hidden until shown */
+#panel-edit > header .seg { margin-left: auto; }
+.edBar { display: flex; align-items: center; gap: 12px; }
+.edBar .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree details.node > summary { list-style: none; }
+.tree details.node > summary::-webkit-details-marker { display: none; }
+.tree details.node > summary::before { content: '›'; width: 12px; color: var(--text-soft); transition: transform var(--fast); }
+.tree details.node[open] > summary::before { transform: rotate(90deg); }
+.tree .count { flex: none; }
+.tree .kids { padding-left: 16px; border-left: 1px solid var(--line-soft); margin-left: 12px; display: flex; flex-direction: column; }
+.tree .kids > .btn.small, .tree .kids > .btn { align-self: flex-start; margin: 6px 0; }
+.leaf { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-top: 1px solid var(--line-soft); }
+.leaf .k { flex: none; width: 140px; padding-top: 7px; color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.leaf input:not([type='checkbox']), .leaf textarea, .env input, .envAdd input, textarea.json {
+  flex: 1; min-width: 0; padding: 6px 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-sm);
+  color: var(--text); outline: none; font: inherit; user-select: text;
+}
+.leaf input:not([type='checkbox']), .env input, .envAdd input { height: 32px; }
+.leaf input.num { flex: none; width: 120px; }
+.leaf input[type='checkbox'] { margin-top: 9px; accent-color: var(--primary); }
+.leaf textarea { resize: vertical; line-height: 20px; min-height: 32px; }
+textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height: 18px; }
+.leaf :focus, .env input:focus, .envAdd input:focus, textarea.json:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.item.env .tx { flex: none; width: 150px; overflow: hidden; }
+.item.env .t { font-size: 13px; }
+.envAdd { display: flex; gap: 8px; padding-top: 8px; }
+.envAdd #envKey { flex: none; width: 150px; }
+.edFoot .note { flex: 1; text-align: left; }

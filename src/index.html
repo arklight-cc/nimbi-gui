@@ -130,6 +130,25 @@
       </div>
     </aside>
 
+    <aside class="panel" id="panel-edit" hidden>
+      <header><span class="dot"></span><h2 id="editTitle"></h2>
+        <div class="seg" id="editTabs"><button data-tab="persona" data-t="editPersona"></button><button data-tab="env">.env</button></div>
+        <button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
+      <div class="body">
+        <section class="sec" id="edPersona">
+          <div class="edBar"><span class="soft small mono" id="edDir"></span><label class="check"><input type="checkbox" id="edRaw"><span data-t="editRaw"></span></label></div>
+          <div class="rows tree" id="edTree"></div>
+          <textarea id="edJson" class="json mono" hidden spellcheck="false"></textarea>
+        </section>
+        <section class="sec" id="edEnv" hidden>
+          <p class="soft small" data-t="envHint"></p>
+          <div class="rows" id="envRows"></div>
+          <form class="envAdd" id="envAdd"><input id="envKey" class="mono" placeholder="NEW_KEY" autocomplete="off" spellcheck="false"><input id="envVal" type="password" autocomplete="off"><button class="btn" type="submit"><span data-t="add"></span></button></form>
+        </section>
+      </div>
+      <div class="bar edFoot"><span class="note" id="edNote"></span><button class="btn" id="edSave"><span data-t="save"></span></button><button class="btn primary" id="edApply"><span data-t="saveApply"></span></button></div>
+    </aside>
+
     <aside class="panel" id="panel-logs" hidden>
       <header><span class="dot"></span><h2 data-t="logs"></h2><button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
       <div class="bar"><input id="lFind"><label class="check"><input type="checkbox" id="lKind"><span data-t="problems"></span></label></div>

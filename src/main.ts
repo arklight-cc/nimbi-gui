@@ -7,6 +7,7 @@
  * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
+import { renderTree, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
 import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
@@ -32,6 +33,13 @@ interface DesktopBridge {
   newChoices?(): Promise<{ langs: string[]; personas: { name: string; langs: string[] }[] }>;
   newCharacter?(o: { name: string; lang?: string; persona?: string; from?: string; withMemory?: boolean }): Promise<string>;
   openFolder?(name: string): Promise<string>;
+  /** The running character started again to take edits ('' when it went ahead). */
+  reload?(): Promise<string>;
+  /** A character's persona.json and .env ('' when written, else why not). */
+  readPersona?(name: string): Promise<{ dir?: string; text?: string; error?: string }>;
+  writePersona?(name: string, text: string): Promise<string>;
+  readEnv?(name: string): Promise<{ entries?: { key: string; value: string; note: string }[]; error?: string }>;
+  writeEnv?(name: string, entries: { key: string; value: string }[]): Promise<string>;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
@@ -368,6 +376,13 @@ async function refreshCharacters() {
       });
       row.append(f);
     }
+    if (c.exists && desktop.readPersona) {
+      const ed = document.createElement('button');
+      ed.className = 'btn';
+      ed.textContent = W.edit;
+      ed.addEventListener('click', () => void openEditor(c.name, c.current));
+      row.append(ed);
+    }
     if (c.current) {
       const now = document.createElement('span');
       now.className = 'tag';
@@ -610,3 +625,155 @@ core.onLost = () => {
 };
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
+
+// the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
+// Saved into its files by the desktop; "save and apply" starts the running character's core again to take them
+const editing: { name: string; current: boolean; tab: 'persona' | 'env'; draft: Json | null; env: { key: string; value: string; note: string }[] } = {
+  name: '',
+  current: false,
+  tab: 'persona',
+  draft: null,
+  env: [],
+};
+const treeWords = { add: W.add, remove: W.remove };
+function setTab(t: 'persona' | 'env') {
+  editing.tab = t;
+  for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.classList.toggle('on', b.dataset.tab === t);
+  $('edPersona').hidden = t !== 'persona';
+  $('edEnv').hidden = t !== 'env';
+}
+for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.addEventListener('click', () => setTab(b.dataset.tab === 'env' ? 'env' : 'persona'));
+
+async function openEditor(name: string, current: boolean) {
+  if (!desktop?.readPersona || !desktop.readEnv) return;
+  Object.assign(editing, { name, current, draft: null, env: [] });
+  $('editTitle').textContent = `${W.edit}: ${name}`;
+  $('edNote').textContent = '';
+  $('edApply').hidden = !current;
+  $<HTMLInputElement>('edRaw').checked = false;
+  $('edTree').hidden = false;
+  $('edJson').hidden = true;
+  setTab('persona');
+  openPanel('edit');
+  const [p, e] = await Promise.all([desktop.readPersona(name), desktop.readEnv(name)]);
+  if (p.error || p.text === undefined) {
+    $('edTree').replaceChildren();
+    $('edNote').textContent = `${W.failed} (${p.error ?? '?'})`;
+  } else {
+    $('edDir').textContent = p.dir ?? '';
+    try {
+      editing.draft = JSON.parse(p.text) as Json;
+      renderTree($('edTree'), editing.draft, treeWords);
+    } catch {
+      $('edNote').textContent = W.badJson;
+    }
+  }
+  if (e.error) $('edNote').textContent = `${W.failed} (${e.error})`;
+  editing.env = e.entries ?? [];
+  drawEnv();
+}
+
+$('edRaw').addEventListener('change', () => {
+  const raw = $<HTMLInputElement>('edRaw').checked;
+  const box = $<HTMLTextAreaElement>('edJson');
+  if (raw) box.value = JSON.stringify(editing.draft, null, 2);
+  else {
+    try {
+      editing.draft = JSON.parse(box.value) as Json;
+      renderTree($('edTree'), editing.draft, treeWords);
+      $('edNote').textContent = '';
+    } catch (x) {
+      $<HTMLInputElement>('edRaw').checked = true;
+      $('edNote').textContent = `${W.badJson} (${x instanceof Error ? x.message : String(x)})`;
+      return;
+    }
+  }
+  $('edTree').hidden = raw;
+  box.hidden = !raw;
+});
+
+function drawEnv() {
+  const box = $('envRows');
+  box.replaceChildren();
+  editing.env.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'item static env';
+    const tx = document.createElement('span');
+    tx.className = 'tx';
+    const k = document.createElement('span');
+    k.className = 't mono';
+    k.textContent = e.key;
+    tx.append(k);
+    if (e.note) {
+      const n = document.createElement('span');
+      n.className = 's';
+      n.textContent = e.note;
+      tx.append(n);
+    }
+    const v = document.createElement('input');
+    v.type = 'password';
+    v.autocomplete = 'off';
+    v.spellcheck = false;
+    v.value = e.value;
+    v.addEventListener('input', () => (e.value = v.value));
+    const eye = document.createElement('button');
+    eye.type = 'button';
+    eye.className = 'btn';
+    eye.textContent = W.show;
+    eye.addEventListener('click', () => {
+      const shown = v.type === 'text';
+      v.type = shown ? 'password' : 'text';
+      eye.textContent = shown ? W.show : W.hide;
+    });
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'mini';
+    x.textContent = '×';
+    x.title = W.remove;
+    x.addEventListener('click', () => {
+      editing.env.splice(i, 1);
+      drawEnv();
+    });
+    row.append(tx, v, eye, x);
+    box.append(row);
+  });
+}
+$('envAdd').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const key = $<HTMLInputElement>('envKey').value.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return void ($('edNote').textContent = `${W.failed} (${key || 'KEY'})`);
+  const had = editing.env.find((e) => e.key === key);
+  if (had) had.value = $<HTMLInputElement>('envVal').value;
+  else editing.env.push({ key, value: $<HTMLInputElement>('envVal').value, note: '' });
+  $<HTMLInputElement>('envKey').value = '';
+  $<HTMLInputElement>('envVal').value = '';
+  $('edNote').textContent = '';
+  drawEnv();
+});
+
+async function saveEdits(): Promise<boolean> {
+  if (!desktop?.writePersona || !desktop.writeEnv) return false;
+  let text: string;
+  if ($<HTMLInputElement>('edRaw').checked) {
+    try {
+      editing.draft = JSON.parse($<HTMLTextAreaElement>('edJson').value) as Json;
+    } catch (x) {
+      $('edNote').textContent = `${W.badJson} (${x instanceof Error ? x.message : String(x)})`;
+      return false;
+    }
+  }
+  text = JSON.stringify(editing.draft, null, 2);
+  const why = editing.draft === null ? '' : await desktop.writePersona(editing.name, text);
+  const whyEnv = why ? '' : await desktop.writeEnv(editing.name, editing.env.map(({ key, value }) => ({ key, value })));
+  const fail = why || whyEnv;
+  $('edNote').textContent = fail ? `${W.failed} (${fail})` : editing.current ? W.saved : W.notRunningApply;
+  return !fail;
+}
+$('edSave').addEventListener('click', () => void saveEdits());
+$('edApply').addEventListener('click', async () => {
+  if (!(await saveEdits()) || !desktop?.reload) return;
+  $('edNote').textContent = W.applying;
+  const why = await desktop.reload();
+  // when it went ahead the desktop loads this page again
+  if (why) $('edNote').textContent = `${W.failed} (${why})`;
+});
