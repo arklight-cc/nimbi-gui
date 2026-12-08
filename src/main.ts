@@ -19,6 +19,8 @@ interface DesktopBridge {
   bodyPage: string;
   /** Another core took the place of the running one: its window, the token, and her body page for it. */
   onMoved?(cb: (to: { url: string; token: string; bodyPage: string }) => void): void;
+  /** She goes away (sinks) before the core is changed; onMoved brings the new one. */
+  onAway?(cb: () => void): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -628,10 +630,15 @@ core.onLost = () => {
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
 // another character (or the same started again): the page stays, only the connection and her body move over
+// the old one sinks first; the new one's body is loaded below and rises once its model had time to load
+desktop?.onAway?.(() => frame.classList.remove('in'));
 desktop?.onMoved?.((to) => {
   msgs.length = 0;
   showMsgs();
-  if (to.bodyPage && frame.src) frame.src = to.bodyPage;
+  if (to.bodyPage && frame.src) {
+    frame.addEventListener('load', () => setTimeout(() => frame.classList.toggle('in', inside), 1200), { once: true });
+    frame.src = to.bodyPage;
+  }
   core.moveTo(to.url, to.token);
 });
 
