@@ -28,6 +28,10 @@ interface DesktopBridge {
   /** The characters in the nimbi home (the one running marked), and starting again with another ('' when it goes ahead). */
   characters?(): Promise<{ name: string; path: string; last: boolean; exists: boolean; current: boolean }[]>;
   switchTo?(name: string): Promise<string>;
+  /** Making one: the languages and the personas in each; make it ('' when made, else why not); open its folder. */
+  newChoices?(): Promise<{ langs: string[]; personas: { name: string; langs: string[] }[] }>;
+  newCharacter?(o: { name: string; lang?: string; persona?: string; from?: string; withMemory?: boolean }): Promise<string>;
+  openFolder?(name: string): Promise<string>;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
@@ -343,6 +347,16 @@ async function refreshCharacters() {
     where.textContent = c.exists ? c.path : `${c.path} (${W.charsMissing})`;
     where.title = c.path;
     row.append(name, where);
+    if (c.exists && desktop.openFolder) {
+      const f = document.createElement('button');
+      f.className = 'btn';
+      f.textContent = W.folder;
+      f.addEventListener('click', async () => {
+        const why = await desktop.openFolder!(c.name);
+        $('charListNote').textContent = why ? `${W.failed} (${why})` : '';
+      });
+      row.append(f);
+    }
     if (c.current) {
       const now = document.createElement('span');
       now.className = 'tag';
@@ -367,7 +381,66 @@ async function refreshCharacters() {
     }
     box.append(row);
   }
+  const from = $<HTMLSelectElement>('nFrom');
+  from.replaceChildren(...all.filter((c) => c.exists).map((c) => new Option(c.name, c.name)));
+  await refreshNewChoices();
 }
+
+// making a character: from a language (and a persona written in it), or a copy of another (its memory too if asked)
+let how: 'lang' | 'copy' = 'lang';
+let choices: { langs: string[]; personas: { name: string; langs: string[] }[] } | null = null;
+function setHow(h: 'lang' | 'copy') {
+  how = h;
+  for (const b of document.querySelectorAll<HTMLElement>('#nHow button')) b.classList.toggle('on', b.dataset.how === h);
+  $('nLangGrp').hidden = h !== 'lang';
+  $('nCopyGrp').hidden = h !== 'copy';
+}
+for (const b of document.querySelectorAll<HTMLElement>('#nHow button')) b.addEventListener('click', () => setHow(b.dataset.how === 'copy' ? 'copy' : 'lang'));
+setHow('lang');
+async function refreshNewChoices() {
+  if (!desktop?.newChoices) {
+    $('newForm').hidden = true;
+    return;
+  }
+  if (!choices) {
+    try {
+      choices = await desktop.newChoices();
+    } catch (e) {
+      $('newNote').textContent = `${W.failed} (${e instanceof Error ? e.message : String(e)})`;
+      return;
+    }
+  }
+  const lang = $<HTMLSelectElement>('nLang');
+  const was = lang.value;
+  lang.replaceChildren(...choices.langs.map((l) => new Option(l, l)));
+  if (was && choices.langs.includes(was)) lang.value = was;
+  else if (choices.langs.includes(ja ? 'ja' : 'en')) lang.value = ja ? 'ja' : 'en';
+  if (!choices.langs.length) $('newNote').textContent = W.newNoChoices;
+  fillPersonas();
+}
+function fillPersonas() {
+  const lang = $<HTMLSelectElement>('nLang').value;
+  const p = $<HTMLSelectElement>('nPersona');
+  p.replaceChildren(...(choices?.personas ?? []).filter((x) => x.langs.includes(lang)).map((x) => new Option(x.name.replace(/^nimbi-persona-/, ''), x.name)));
+  const def = [...p.options].find((o) => o.value === 'nimbi-persona-default');
+  if (def) p.value = def.value;
+}
+$('nLang').addEventListener('change', fillPersonas);
+$('newForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!desktop?.newCharacter) return;
+  const name = $<HTMLInputElement>('nName').value.trim();
+  const o = how === 'copy'
+    ? { name, from: $<HTMLSelectElement>('nFrom').value, withMemory: $<HTMLInputElement>('nMem').checked }
+    : { name, lang: $<HTMLSelectElement>('nLang').value, persona: $<HTMLSelectElement>('nPersona').value };
+  $('newNote').textContent = '…';
+  const why = await desktop.newCharacter(o);
+  $('newNote').textContent = why ? `${W.failed} (${why})` : W.newMade.replace('{name}', name);
+  if (!why) {
+    $<HTMLInputElement>('nName').value = '';
+    await refreshCharacters();
+  }
+});
 
 // logs: the last lines, then following
 let following: { stop: () => void } | null = null;

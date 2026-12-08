@@ -90,7 +90,22 @@
         <span class="label" data-t="charsTitle"></span>
         <div class="chars" id="charList"></div>
         <div class="note" id="charListNote"></div>
-        <p class="soft small" data-t="characterLater"></p>
+        <span class="label" data-t="newTitle"></span>
+        <form class="newChar" id="newForm">
+          <label><span data-t="newName"></span><input id="nName" autocomplete="off" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"></label>
+          <div class="seg" id="nHow"><button type="button" data-how="lang" data-t="newFromLang"></button><button type="button" data-how="copy" data-t="newCopy"></button></div>
+          <div class="grp" id="nLangGrp">
+            <label><span data-t="language"></span><select id="nLang"></select></label>
+            <label><span data-t="persona"></span><select id="nPersona"></select></label>
+          </div>
+          <div class="grp" id="nCopyGrp" hidden>
+            <label><span data-t="newFrom"></span><select id="nFrom"></select></label>
+            <label class="check"><input type="checkbox" id="nMem"><span data-t="newWithMemory"></span></label>
+          </div>
+          <div class="actions"><button class="btn primary" type="submit"><span data-t="newMake"></span></button></div>
+        </form>
+        <div class="note" id="newNote"></div>
+        <p class="soft small" data-t="newHint"></p>
       </div>
     </aside>
 
