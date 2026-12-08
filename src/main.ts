@@ -33,6 +33,11 @@ const ja = W === wordsFor('ja');
 
 // the words into the page
 for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = W[el.dataset.t as keyof Words] ?? el.dataset.t!;
+for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
+  const w = W[el.dataset.tLabel as keyof Words] ?? el.dataset.tLabel!;
+  el.setAttribute('aria-label', w);
+  el.title = w;
+}
 $('lFind').setAttribute('placeholder', W.find);
 document.documentElement.lang = ja ? 'ja' : 'en';
 
@@ -264,8 +269,9 @@ function setCall(v: boolean) {
 function showCall() {
   $('callTile').classList.toggle('live', !!call);
   $('callIcon').setAttribute('href', call ? '#i-call-end' : '#i-call');
-  $('callLabel').textContent = call ? W.callLive : W.callJoin;
-  $('callTimer').textContent = call ? clock((Date.now() - callSince) / 1000) : '00:00';
+  $('callTile').title = call ? W.callLive : W.callJoin;
+  $('callTimer').hidden = !call;
+  $('callTimer').textContent = call ? clock((Date.now() - callSince) / 1000) : '';
 }
 setInterval(() => call && showCall(), 1000);
 $('callTile').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
@@ -273,7 +279,7 @@ showCall();
 
 // sleep: one tile, sleep while she is up and wake while she is not; her state in the pill at the top
 let sleeping = false;
-$('sleepTile').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('homeNote')));
+$('sleepTile').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('setNote')));
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;

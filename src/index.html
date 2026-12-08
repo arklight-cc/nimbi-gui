@@ -57,20 +57,11 @@
 
   <!-- right: the big tiles; the panels slide in over them -->
   <section class="side">
-    <div class="tiles">
-      <button class="tile hero" id="callTile">
-        <div class="row"><div class="col"><span class="eyebrow">VOICE CALL</span><span class="h" data-t="call"></span></div>
-          <span class="badge"><svg class="ic"><use id="callIcon" href="#i-call"/></svg></span></div>
-        <div class="row foot"><span id="callLabel"></span><span class="mono big" id="callTimer">00:00</span></div>
-      </button>
-      <button class="tile" data-open="chat"><div class="row"><span class="h2" data-t="chat"></span><svg class="ic accent"><use href="#i-chat"/></svg></div><span class="sub" data-t="chatSub"></span></button>
-      <button class="tile" data-open="character"><div class="row"><span class="h2" data-t="character"></span><svg class="ic blue"><use href="#i-person"/></svg></div><span class="sub" data-t="characterSub"></span></button>
-      <button class="tile" data-open="voice"><div class="row"><span class="h2" data-t="voice"></span><svg class="ic blue"><use href="#i-wave"/></svg></div><span class="sub" data-t="voiceSub"></span></button>
-      <button class="tile" id="sleepTile"><div class="row"><span class="h2" id="sleepLabel" data-t="sleepNow"></span><svg class="ic orange"><use id="sleepIcon" href="#i-moon"/></svg></div><span class="sub" id="sleepSub" data-t="sleepSub"></span></button>
-      <button class="tile wide" id="avatarTile"><div class="row"><span class="h2" id="avatarText"></span><span class="sub" id="avatarSub"></span></div>
-        <span class="badge soft"><svg class="ic accent"><use id="avatarIcon" href="#i-open"/></svg></span></button>
-    </div>
     <div class="note" id="homeNote"></div>
+    <div class="dock">
+      <button class="round" data-open="chat" data-t-label="chat"><svg class="ic"><use href="#i-chat"/></svg></button>
+      <button class="round call" id="callTile" data-t-label="call"><svg class="ic"><use id="callIcon" href="#i-call"/></svg><span class="mono" id="callTimer" hidden></span></button>
+    </div>
 
     <!-- the panels -->
     <aside class="panel" id="panel-chat" hidden>
@@ -128,6 +119,14 @@
     <aside class="panel" id="panel-settings" hidden>
       <header><span class="dot"></span><h2 data-t="settings"></h2><button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
       <div class="body">
+        <span class="label" data-t="her"></span>
+        <div class="tiles">
+          <button class="tile" id="sleepTile"><div class="row"><span class="h2" id="sleepLabel" data-t="sleepNow"></span><svg class="ic orange"><use id="sleepIcon" href="#i-moon"/></svg></div><span class="sub" id="sleepSub" data-t="sleepSub"></span></button>
+          <button class="tile" id="avatarTile"><div class="row"><span class="h2" id="avatarText"></span><svg class="ic accent"><use id="avatarIcon" href="#i-open"/></svg></div><span class="sub" id="avatarSub"></span></button>
+          <button class="tile" data-open="character"><div class="row"><span class="h2" data-t="character"></span><svg class="ic blue"><use href="#i-person"/></svg></div><span class="sub" data-t="characterSub"></span></button>
+          <button class="tile" data-open="voice"><div class="row"><span class="h2" data-t="voice"></span><svg class="ic blue"><use href="#i-wave"/></svg></div><span class="sub" data-t="voiceSub"></span></button>
+        </div>
+        <div class="note" id="setNote"></div>
         <span class="label" data-t="look"></span>
         <div class="seg big" id="themes">
           <button data-pick="auto" data-t="themeAuto"></button>
