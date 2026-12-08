@@ -256,8 +256,9 @@ textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height
 .load {
   --ld-a: #242D3D; --ld-b: #313C50; --ld-fill: #F2F4F8; --ld-accent: #C8F135; --ld-track: #171D28; --ld-track-border: #3A465C;
   position: fixed; inset: 0; z-index: 50; overflow: hidden; isolation: isolate; background: var(--ld-a);
-  -webkit-app-region: drag; transition: opacity 260ms ease;
+  -webkit-app-region: drag; transition: opacity 900ms ease;
 }
+/* it comes and goes the same way, slowly (2026-12-09, the owner): over the one before, and off the new one once it is ready */
 .load.gone { opacity: 0; pointer-events: none; }
 .load[hidden] { display: none; }
 .loadStripes {

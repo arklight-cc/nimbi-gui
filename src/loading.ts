@@ -91,8 +91,10 @@ export function createLoading(w: Words) {
       target = 0;
       progress = null;
       update();
+      // fades in (not all at once): shown as clear first, then made solid in the next frame
+      box.classList.add('gone');
       box.hidden = false;
-      box.classList.remove('gone');
+      requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('gone')));
       start = performance.now();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(tick);
@@ -116,8 +118,8 @@ export function createLoading(w: Words) {
           progress = null;
           box.hidden = true;
           cancelAnimationFrame(frame);
-        }, 300);
-      }, 650);
+        }, 950);
+      }, 700);
     },
   };
 }

@@ -625,8 +625,8 @@ async function connect(): Promise<void> {
   core.subscribe();
   followLogs();
   await refreshCharacter();
+  await refresh().catch(() => {});
   loading.connected();
-  await refresh();
 }
 core.onLost = () => {
   $('conn').className = 'dot bad';
@@ -638,7 +638,7 @@ core.onLost = () => {
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
 // another character (or the same started again): the page stays, only the connection and her body move over
-// (the loading screen covers the change)
+// (the loading screen covers the change: it fades in over the one before, and off once the new one is ready)
 desktop?.onMoved?.((to) => {
   msgs.length = 0;
   showMsgs();
