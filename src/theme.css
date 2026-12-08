@@ -26,47 +26,117 @@
   --enter: 280ms cubic-bezier(0.2, 0, 0, 1);
 
   --accent: #c8f135;
+  --accent-line: #a8d616;
   --on-accent: #161922;
+  --lime: linear-gradient(180deg, #d5f850 0%, #c2ec2a 100%);
+  --lime-hover: linear-gradient(180deg, #ddfb66 0%, #caf138 100%);
+  --danger: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  --danger-hover: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+  --press: transform 0.14s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
+/*
+ * The parts' colours follow the owner's UI kit (2026-12-09, "nimbi — modular UI & dialog kit", light and night):
+ * every button, field, switch, tab and dialog in the GUI is built from them, so they all look like one thing.
+ */
 /* light: a bright, sunlit room */
 :root, :root[data-theme='light'] {
   --primary: #4c6600;
   --blue: #2b5b7a;
   --orange: #9a5200;
-  --error: #ba1a1a;
-  --error-bg: #ffdad6;
-  --surface: #f8fafc;
-  --glass: rgb(255 255 255 / 0.85);
-  --glass-strong: rgb(241 245 249 / 0.95);
-  --raised: #e8eef5;
-  --field: #ffffff;
+  --error: #dc2626;
+  --error-bg: #fef2f2;
+  --surface: #eef2f7;
+  --card: #ffffff;
+  --foot: #f8fafc;
+  --glass: rgb(255 255 255 / 0.82);
+  --glass-strong: rgb(255 255 255 / 0.96);
+  --raised: #f1f5f9;
+  --field: #f8fafc;
+  --field-focus: #ffffff;
   --text: #161922;
   --text-soft: #4a5568;
+  --text-subtle: #64748b;
   --line: #cbd5e1;
-  --line-soft: #dde4ee;
-  --scrim: 248 250 252;
+  --line-soft: #e2e8f0;
+  --line-hover: #94a3b8;
+  --slate-a: #242d3d;
+  --slate-b: #313c50;
+  --ghost: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --ghost-hover: #f1f5f9;
+  --dark: linear-gradient(180deg, #252a38 0%, #161922 100%);
+  --dark-hover: linear-gradient(180deg, #2e3446 0%, #1d212d 100%);
+  --dark-line: #10131a;
+  --on-dark: #ffffff;
+  --switch-off: #cbd5e1;
+  --switch-off-line: #cbd5e1;
+  --knob-off: #ffffff;
+  --switch-on: #161922;
+  --knob-on: #c8f135;
+  --seg-bg: #f1f5f9;
+  --seg-line: #e2e8f0;
+  --seg-on: #ffffff;
+  --icon-on: #161922;
+  --on-icon-on: #c8f135;
+  --focus-ring: rgb(200 241 53 / 0.45);
+  --focus-line: #161922;
+  --shadow-card: 0 18px 42px -12px rgb(22 25 34 / 0.12), 0 4px 12px -4px rgb(22 25 34 / 0.05);
+  --shadow-lime: 0 6px 16px -4px rgb(168 214 22 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.72);
+  --shadow-dark: 0 6px 16px -4px rgb(22 25 34 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  --shadow-ghost: 0 2px 6px rgb(22 25 34 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --shadow-seg: 0 2px 6px rgb(22 25 34 / 0.08);
+  --scrim: 238 242 247;
   --room-light: radial-gradient(120% 90% at 30% 20%, #fffdf4 0%, #f3f0e6 38%, #e3e9ef 70%, #d5dee8 100%);
   color-scheme: light;
 }
 
-/* dark: the same room at twilight */
+/* dark: the same room at night */
 :root[data-theme='dark'] {
   --primary: #c8f135;
   --blue: #8db0c7;
   --orange: #f5b87a;
-  --error: #ffb4ab;
-  --error-bg: #93000a;
-  --surface: #161922;
-  --glass: rgb(35 40 54 / 0.85);
-  --glass-strong: rgb(29 33 45 / 0.95);
-  --raised: #2c3244;
-  --field: #0f1219;
-  --text: #f4f5f7;
+  --error: #ef4444;
+  --error-bg: rgb(239 68 68 / 0.14);
+  --surface: #121620;
+  --card: #181e2b;
+  --foot: #141925;
+  --glass: rgb(24 30 43 / 0.86);
+  --glass-strong: rgb(24 30 43 / 0.97);
+  --raised: #232b3d;
+  --field: #131722;
+  --field-focus: #131722;
+  --text: #f2f4f8;
   --text-soft: #b4bccf;
-  --line: #4a526b;
-  --line-soft: #2e3548;
-  --scrim: 10 12 18;
+  --text-subtle: #8894ac;
+  --line: #364158;
+  --line-soft: #2a3347;
+  --line-hover: #546585;
+  --slate-a: #242d3d;
+  --slate-b: #313c50;
+  --ghost: linear-gradient(180deg, #232b3d 0%, #1b2230 100%);
+  --ghost-hover: #283145;
+  --dark: linear-gradient(180deg, #323d52 0%, #242d3d 100%);
+  --dark-hover: linear-gradient(180deg, #3a475f 0%, #2a3548 100%);
+  --dark-line: #42506b;
+  --on-dark: #f2f4f8;
+  --switch-off: #334057;
+  --switch-off-line: #445370;
+  --knob-off: #b4bccf;
+  --switch-on: #c8f135;
+  --knob-on: #161922;
+  --seg-bg: #131722;
+  --seg-line: #2a3347;
+  --seg-on: #313c50;
+  --icon-on: #c8f135;
+  --on-icon-on: #161922;
+  --focus-ring: rgb(200 241 53 / 0.22);
+  --focus-line: #c8f135;
+  --shadow-card: 0 22px 48px -12px rgb(0 0 0 / 0.55), 0 4px 14px -4px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-lime: 0 6px 18px -4px rgb(200 241 53 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.72);
+  --shadow-dark: 0 6px 16px -4px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --shadow-ghost: 0 2px 8px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-seg: 0 2px 8px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --scrim: 18 22 32;
   --room-light: radial-gradient(120% 90% at 30% 20%, #3a3550 0%, #262a3d 40%, #171a26 75%, #0e1018 100%);
   color-scheme: dark;
 }

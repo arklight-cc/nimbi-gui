@@ -10,6 +10,7 @@ import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { renderTree, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { createLoading } from './loading.ts';
+import { ask } from './dialog.ts';
 import { wordsFor, type Words } from './i18n.ts';
 import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
 
@@ -399,7 +400,8 @@ async function refreshCharacters() {
       b.textContent = W.charsUse;
       b.disabled = !c.exists;
       b.addEventListener('click', async () => {
-        if (!confirm(W.charsConfirm.replace('{name}', c.name))) return;
+        const go = await ask({ eyebrow: 'SWITCH', title: W.charsConfirm.replace('{name}', c.name), text: W.charsConfirmDesc.replace('{name}', c.name), ok: W.charsGo, cancel: W.cancel });
+        if (!go) return;
         b.disabled = true;
         $('charListNote').textContent = W.charsSwitching;
         const why = await desktop.switchTo!(c.name);
