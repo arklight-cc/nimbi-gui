@@ -6,6 +6,7 @@
  * The home is her room (after the owner's Stitch design): she stands in the open place on the left, her name
  * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
+import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { wordsFor, type Words } from './i18n.ts';
 import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
@@ -24,6 +25,9 @@ interface DesktopBridge {
   minimize(): void;
   maximize(): void;
   close(): void;
+  /** The characters in the nimbi home (the one running marked), and starting again with another ('' when it goes ahead). */
+  characters?(): Promise<{ name: string; path: string; last: boolean; exists: boolean; current: boolean }[]>;
+  switchTo?(name: string): Promise<string>;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
@@ -237,7 +241,7 @@ $('sayForm').addEventListener('submit', (e) => {
   input.value = '';
   // in the call the core tells what she heard (brain.heard); a DM it does not
   if (mode === 'dm') addMsg({ mode, who: 'me', text });
-  void core.run(`${mode === 'dm' ? 'dm' : 'chat'} ${text}`).then((r) => {
+  void core.run(`${mode === 'dm' ? 'dm' : 'chat'} -- ${quoteArg(text)}`).then((r) => {
     if (r.code !== 0) $('homeNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
   });
 });
@@ -309,6 +313,60 @@ async function refreshCharacter() {
   $('cPersona').textContent = dir;
   $('cLang').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? '—';
   $('cIcon').textContent = icon.code === 0 ? (icon.lines[0] ?? '') : W.none;
+  await refreshCharacters();
+}
+
+// the characters: the one running, and the others to switch to (the desktop starts again with that one's folder)
+async function refreshCharacters() {
+  const box = $('charList');
+  box.replaceChildren();
+  if (!desktop?.characters) {
+    $('charListNote').textContent = W.charsNoDesktop;
+    return;
+  }
+  let all: Awaited<ReturnType<NonNullable<DesktopBridge['characters']>>> = [];
+  try {
+    all = await desktop.characters();
+  } catch (e) {
+    $('charListNote').textContent = `${W.failed} (${e instanceof Error ? e.message : String(e)})`;
+    return;
+  }
+  $('charListNote').textContent = all.length ? '' : W.charsNone;
+  for (const c of all) {
+    const row = document.createElement('div');
+    row.className = 'charRow' + (c.current ? ' on' : '');
+    const name = document.createElement('span');
+    name.className = 'what';
+    name.textContent = c.name;
+    const where = document.createElement('span');
+    where.className = 'mono soft small path';
+    where.textContent = c.exists ? c.path : `${c.path} (${W.charsMissing})`;
+    where.title = c.path;
+    row.append(name, where);
+    if (c.current) {
+      const now = document.createElement('span');
+      now.className = 'tag';
+      now.textContent = W.charsNow;
+      row.append(now);
+    } else {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = W.charsUse;
+      b.disabled = !c.exists;
+      b.addEventListener('click', async () => {
+        if (!confirm(W.charsConfirm.replace('{name}', c.name))) return;
+        b.disabled = true;
+        $('charListNote').textContent = W.charsSwitching;
+        const why = await desktop.switchTo!(c.name);
+        if (why) {
+          $('charListNote').textContent = `${W.failed} (${why})`;
+          b.disabled = false;
+        }
+      });
+      row.append(b);
+    }
+    box.append(row);
+  }
 }
 
 // logs: the last lines, then following
@@ -368,7 +426,74 @@ async function refresh() {
   if (panel === 'voice') await refreshFloors();
   else if (panel === 'character') await refreshCharacter();
   else if (panel === 'logs') showLogs();
+  else if (panel === 'plans') await refreshPlans();
 }
+
+// plans: her promises (made while talking, or added here), by day; each can be forgotten
+const lang = ja ? 'ja-JP' : 'en-US';
+async function refreshPlans() {
+  const r = await core.run('plans --json');
+  const list = $('planList');
+  list.replaceChildren();
+  if (r.code !== 0) {
+    $('planNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
+    return;
+  }
+  const rows = parsePlans(r.lines);
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'soft';
+    p.textContent = W.plansEmpty;
+    list.append(p);
+  }
+  for (const [, day] of byDay(rows)) {
+    const sec = document.createElement('section');
+    const h = document.createElement('h3');
+    h.textContent = new Date(day[0]!.at).toLocaleDateString(lang, { month: 'long', day: 'numeric', weekday: 'short' });
+    sec.append(h);
+    for (const p of day) {
+      const row = document.createElement('div');
+      row.className = 'plan';
+      const t = document.createElement('span');
+      t.className = 'mono when';
+      t.textContent = p.dayOnly ? W.anyTime : new Date(p.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+      const what = document.createElement('span');
+      what.className = 'what';
+      what.textContent = p.what;
+      const who = document.createElement('span');
+      who.className = 'soft small';
+      who.textContent = p.name ? (ja ? `${p.name}${W.withWhom}` : `${W.withWhom} ${p.name}`) : '';
+      const x = document.createElement('button');
+      x.className = 'mini';
+      x.title = W.forget;
+      x.setAttribute('aria-label', W.forget);
+      x.innerHTML = '<svg class="ic"><use href="#i-close"/></svg>';
+      x.addEventListener('click', async () => {
+        const d = await core.run(`plan drop ${p.at} -- ${quoteArg(p.what)}`);
+        $('planNote').textContent = d.code === 0 ? '' : `${W.failed} (${d.lines.at(-1) ?? d.code})`;
+        await refreshPlans();
+      });
+      row.append(t, what, who, x);
+      sec.append(row);
+    }
+    list.append(sec);
+  }
+}
+$('pDay').setAttribute('value', dayKey(new Date()));
+$('pWhat').setAttribute('placeholder', W.planWhat);
+$('planForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const day = $<HTMLInputElement>('pDay').value;
+  const what = $<HTMLInputElement>('pWhat').value.trim();
+  if (!day || !what) return;
+  const r = await core.run(`plan add ${planWhen(day, $<HTMLInputElement>('pTime').value)} -- ${quoteArg(what)}`);
+  $('planNote').textContent = r.code === 0 ? '' : `${W.failed} (${r.lines.at(-1) ?? r.code})`;
+  if (r.code === 0) {
+    $<HTMLInputElement>('pWhat').value = '';
+    $<HTMLInputElement>('pTime').value = '';
+  }
+  await refreshPlans();
+});
 
 let coreName = 'nimbi';
 async function connect(): Promise<void> {

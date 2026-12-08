@@ -87,6 +87,9 @@
           <button class="btn" data-run="restart"><svg class="ic"><use href="#i-restart"/></svg><span data-t="restart"></span></button>
         </div>
         <div class="note" id="charNote"></div>
+        <span class="label" data-t="charsTitle"></span>
+        <div class="chars" id="charList"></div>
+        <div class="note" id="charListNote"></div>
         <p class="soft small" data-t="characterLater"></p>
       </div>
     </aside>
@@ -139,7 +142,17 @@
 
     <aside class="panel" id="panel-plans" hidden>
       <header><span class="dot"></span><h2 data-t="plans"></h2><button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
-      <div class="body"><p class="soft" data-t="plansLater"></p></div>
+      <div class="body">
+        <div class="plans" id="planList"></div>
+        <p class="soft small" data-t="plansHint"></p>
+      </div>
+      <form class="bar planAdd" id="planForm">
+        <input type="date" id="pDay" required>
+        <input type="time" id="pTime">
+        <input id="pWhat" autocomplete="off" required>
+        <button class="send" type="submit"><span data-t="add"></span></button>
+      </form>
+      <div class="note" id="planNote"></div>
     </aside>
   </section>
 </main>

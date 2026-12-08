@@ -180,3 +180,22 @@ button.chip.close:hover { background: var(--error-bg); border-color: var(--error
   .menu .chip { width: 40px; padding: 0; justify-content: center; }
   .clock .soft { display: none; }
 }
+
+/* plans: her promises by day */
+.plans { display: flex; flex-direction: column; gap: 16px; }
+.plans h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 0.4px; color: var(--primary); }
+.plan { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.plan .when { flex: none; width: 64px; color: var(--text-soft); }
+.plan .what { flex: 1; min-width: 0; font-weight: 500; word-break: break-word; user-select: text; }
+.planAdd { flex-wrap: wrap; }
+.planAdd input { height: 40px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text); outline: none; color-scheme: light dark; }
+.planAdd input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.planAdd #pWhat { flex: 1; min-width: 140px; }
+
+/* the characters to switch between */
+.chars { display: flex; flex-direction: column; }
+.charRow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.charRow .what { font-weight: 700; flex: none; }
+.charRow .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.charRow .tag { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 12px; }
+.btn:disabled { opacity: 0.5; transform: none; }
