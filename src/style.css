@@ -251,3 +251,33 @@ textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height
 .envAdd { display: flex; gap: 8px; padding-top: 8px; }
 .envAdd #envKey { flex: none; width: 150px; }
 .edFoot .note { flex: 1; text-align: left; }
+
+/* ---- the loading screen (the owner's design, 2026-12-09): over everything while the core is not connected ---- */
+.load {
+  --ld-a: #242D3D; --ld-b: #313C50; --ld-fill: #F2F4F8; --ld-accent: #C8F135; --ld-track: #171D28; --ld-track-border: #3A465C;
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; isolation: isolate; background: var(--ld-a);
+  -webkit-app-region: drag; transition: opacity 260ms ease;
+}
+.load.gone { opacity: 0; pointer-events: none; }
+.load[hidden] { display: none; }
+.loadStripes {
+  position: absolute; inset: -160px; z-index: -2; will-change: transform;
+  background-image: repeating-linear-gradient(-45deg, var(--ld-a) 0px, var(--ld-a) 34px, var(--ld-b) 34px, var(--ld-b) 68px);
+}
+.loadVignette { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.05) 0%, rgba(10, 14, 22, 0.28) 78%); }
+.loadCaption { position: absolute; top: var(--gap); right: var(--margin); display: flex; gap: 4px; }
+.loadCaption button { -webkit-app-region: no-drag; }
+.loadCenter { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; }
+.loadIcon { width: min(260px, 38vh); height: min(260px, 38vh); display: block; overflow: visible; }
+.loadShadow { filter: drop-shadow(0 6px 14px rgba(10, 14, 22, 0.26)); }
+.loadBottom { position: absolute; left: 0; right: 0; bottom: 52px; padding: 0 48px; display: flex; justify-content: center; }
+.loadWrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.loadMeta { display: flex; align-items: center; justify-content: space-between; }
+.loadStatus { display: inline-flex; align-items: center; gap: 8px; font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: var(--ld-fill); }
+.loadSpinner { width: 14px; height: 14px; border-radius: 9999px; border: 2.5px solid rgba(200, 241, 53, 0.22); border-top-color: var(--ld-accent); border-right-color: var(--ld-accent); flex-shrink: 0; will-change: transform; }
+.loadDots { display: inline-flex; letter-spacing: 0.06em; }
+.loadDots span { opacity: 0; transition: opacity 0.12s ease; }
+.loadDots span.on { opacity: 1; }
+.loadPercent { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; color: var(--ld-accent); }
+.loadTrack { position: relative; width: 100%; height: 12px; border-radius: 9999px; background: var(--ld-track); border: 1px solid var(--ld-track-border); overflow: hidden; }
+.loadBar { width: 100%; height: 100%; border-radius: 9999px; background: var(--ld-accent); transform-origin: left center; transform: scaleX(0); will-change: transform; }

@@ -9,6 +9,7 @@
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { renderTree, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
+import { createLoading } from './loading.ts';
 import { wordsFor, type Words } from './i18n.ts';
 import { clock, readSetting, ROOMS, roomFor, themeOf, type Room, type ThemeSetting } from './theme.ts';
 
@@ -19,8 +20,8 @@ interface DesktopBridge {
   bodyPage: string;
   /** Another core took the place of the running one: its window, the token, and her body page for it. */
   onMoved?(cb: (to: { url: string; token: string; bodyPage: string }) => void): void;
-  /** She goes away (sinks) before the core is changed; onMoved brings the new one. */
-  onAway?(cb: () => void): void;
+  /** How far the core's start is (modules started of all): now, and as it goes. */
+  onProgress?(cb: (p: { done: number; total: number }) => void): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -600,7 +601,13 @@ $('planForm').addEventListener('submit', async (e) => {
 });
 
 let coreName = 'nimbi';
+// the loading screen while the core is not connected (at the start, switching, lost)
+const loading = createLoading(W);
+desktop?.onProgress?.((p) => loading.progress(p));
+$('loadMin').addEventListener('click', () => desktop?.minimize());
+$('loadClose').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 async function connect(): Promise<void> {
+  loading.show();
   $('conn').className = 'dot wait';
   $('statePill').title = W.connecting;
   for (;;) {
@@ -618,6 +625,7 @@ async function connect(): Promise<void> {
   core.subscribe();
   followLogs();
   await refreshCharacter();
+  loading.connected();
   await refresh();
 }
 core.onLost = () => {
@@ -630,15 +638,11 @@ core.onLost = () => {
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
 void connect();
 // another character (or the same started again): the page stays, only the connection and her body move over
-// the old one sinks first; the new one's body is loaded below and rises once its model had time to load
-desktop?.onAway?.(() => frame.classList.remove('in'));
+// (the loading screen covers the change)
 desktop?.onMoved?.((to) => {
   msgs.length = 0;
   showMsgs();
-  if (to.bodyPage && frame.src) {
-    frame.addEventListener('load', () => setTimeout(() => frame.classList.toggle('in', inside), 1200), { once: true });
-    frame.src = to.bodyPage;
-  }
+  if (to.bodyPage && frame.src) frame.src = to.bodyPage;
   core.moveTo(to.url, to.token);
 });
 
