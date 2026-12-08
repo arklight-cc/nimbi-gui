@@ -150,11 +150,11 @@ button.chip.close:hover { background: var(--error-bg); border-color: var(--error
 
 .bar { display: flex; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 #panel-logs .bar { border: 0; padding: 0; }
-.bar input:not([type]) , #lFind, .list input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); outline: none; user-select: text; }
+.bar input:not([type]) , #lFind, .list input:not([type='checkbox']) { flex: 1; min-width: 0; height: 40px; padding: 0 14px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); outline: none; user-select: text; }
 .bar input:focus, .list input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.send, .btn.primary { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 700; transition: transform var(--fast); }
+.send, .btn.primary { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border: 0; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 700; transition: transform var(--fast); }
 .send:hover, .btn:hover { transform: translateY(-1px); }
-.btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--field); font-weight: 700; transition: transform var(--fast), border-color var(--fast); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 13px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--field); font-weight: 700; transition: transform var(--fast), border-color var(--fast); }
 .btn .ic { width: 16px; height: 16px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .panel .note { text-align: left; }
@@ -188,25 +188,37 @@ button.chip.close:hover { background: var(--error-bg); border-color: var(--error
 .plan .when { flex: none; width: 64px; color: var(--text-soft); }
 .plan .what { flex: 1; min-width: 0; font-weight: 500; word-break: break-word; user-select: text; }
 .planAdd { flex-wrap: wrap; }
-.planAdd input { height: 40px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text); outline: none; color-scheme: light dark; }
+.planAdd input { height: 36px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text); outline: none; color-scheme: light dark; }
 .planAdd input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .planAdd #pWhat { flex: 1; min-width: 140px; }
 
-/* the characters to switch between */
-.chars { display: flex; flex-direction: column; }
-.charRow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
-.charRow .what { font-weight: 700; flex: none; }
-.charRow .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.charRow .tag { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 12px; }
+
+/* every panel is built the same: sections, each a small label over rows of the same height */
+.sec { display: flex; flex-direction: column; gap: 6px; }
+.sec + .sec { margin-top: 8px; }
+.rows { display: flex; flex-direction: column; }
+.item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 8px; text-align: left;
+  border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; background: transparent; color: var(--text); list-style: none;
+  transition: background var(--fast);
+}
+.rows > .item:first-child { border-top: 0; }
+button.item, summary.item { cursor: pointer; }
+button.item:hover, summary.item:hover { background: var(--raised); }
+.item::-webkit-details-marker { display: none; }
+.item .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item .t { font-weight: 700; font-size: 14px; line-height: 20px; }
+.item .s { font-size: 12px; line-height: 16px; color: var(--text-soft); }
+.item .go { color: var(--text-soft); font-size: 18px; }
+.item .plus { width: 20px; text-align: center; font-weight: 700; color: var(--primary); }
+.item.on .t { color: var(--primary); }
+.tag { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 12px; }
 .btn:disabled { opacity: 0.5; transform: none; }
 
-/* making a character */
-.newChar { display: flex; flex-direction: column; gap: 10px; }
-.newChar label { display: flex; align-items: center; gap: 10px; }
-.newChar label > span:first-child { flex: none; width: 160px; color: var(--text-soft); }
-.newChar .grp { display: flex; flex-direction: column; gap: 10px; }
-.newChar .grp[hidden] { display: none; }
-.newChar input:not([type]), .newChar select { flex: 1; min-width: 0; height: 38px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text); outline: none; color-scheme: light dark; }
-.newChar input:focus, .newChar select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.newChar .check > span:first-child { width: auto; }
-.newChar label.check { gap: 8px; }
+/* making a character: the same rows as the lists */
+.newChar[open] > summary .plus { transform: rotate(45deg); }
+.newChar form { display: flex; flex-direction: column; gap: 8px; padding: 4px 8px 0; }
+.list .grp[hidden] { display: none; }
+.list dd input:not([type]), .list dd select { flex: 1; min-width: 0; height: 32px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--text); outline: none; color-scheme: light dark; }
+.list dd select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sec > .seg { align-self: flex-start; }

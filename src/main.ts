@@ -314,7 +314,10 @@ async function refreshCharacter() {
   herName = String(configValue(cfg.lines, 'persona.name') ?? '') || coreName;
   $('cName').textContent = herName;
   $('charName').textContent = herName;
-  $('cPersona').textContent = dir;
+  // the persona's repository by its short name (nimbi-persona-nimbi/ja: nimbi); the whole path on hover
+  const parts = dir.split(/[\\/]/).filter(Boolean);
+  $('cPersona').textContent = (parts.at(-2) ?? dir).replace(/^nimbi-persona-/, '') || '—';
+  $('cPersona').title = dir;
   $('cLang').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? '—';
   $('cIcon').textContent = icon.code === 0 ? (icon.lines[0] ?? '') : W.none;
   await refreshCharacters();
@@ -336,17 +339,25 @@ async function refreshCharacters() {
     return;
   }
   $('charListNote').textContent = all.length ? '' : W.charsNone;
+  const cur = all.find((c) => c.current);
+  if (cur) $('cName').textContent = cur.name;
   for (const c of all) {
     const row = document.createElement('div');
-    row.className = 'charRow' + (c.current ? ' on' : '');
+    row.className = 'item static' + (c.current ? ' on' : '');
+    row.title = c.path;
+    const tx = document.createElement('span');
+    tx.className = 'tx';
     const name = document.createElement('span');
-    name.className = 'what';
+    name.className = 't';
     name.textContent = c.name;
-    const where = document.createElement('span');
-    where.className = 'mono soft small path';
-    where.textContent = c.exists ? c.path : `${c.path} (${W.charsMissing})`;
-    where.title = c.path;
-    row.append(name, where);
+    tx.append(name);
+    if (!c.exists) {
+      const miss = document.createElement('span');
+      miss.className = 's';
+      miss.textContent = W.charsMissing;
+      tx.append(miss);
+    }
+    row.append(tx);
     if (c.exists && desktop.openFolder) {
       const f = document.createElement('button');
       f.className = 'btn';
@@ -393,6 +404,7 @@ function setHow(h: 'lang' | 'copy') {
   how = h;
   for (const b of document.querySelectorAll<HTMLElement>('#nHow button')) b.classList.toggle('on', b.dataset.how === h);
   $('nLangGrp').hidden = h !== 'lang';
+  $('nPersonaGrp').hidden = h !== 'lang';
   $('nCopyGrp').hidden = h !== 'copy';
 }
 for (const b of document.querySelectorAll<HTMLElement>('#nHow button')) b.addEventListener('click', () => setHow(b.dataset.how === 'copy' ? 'copy' : 'lang'));

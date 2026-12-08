@@ -75,37 +75,39 @@
     <aside class="panel" id="panel-character" hidden>
       <header><span class="dot"></span><h2 data-t="character"></h2><button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
       <div class="body">
-        <dl class="list">
-          <div><dt data-t="name"></dt><dd id="cName">…</dd></div>
-          <div><dt data-t="language"></dt><dd id="cLang">…</dd></div>
-          <div><dt data-t="persona"></dt><dd id="cPersona" class="mono">…</dd></div>
-          <div><dt data-t="icon"></dt><dd id="cIcon" class="mono">…</dd></div>
-        </dl>
-        <div class="actions">
-          <button class="btn" data-run="sleep now"><svg class="ic"><use href="#i-moon"/></svg><span data-t="sleepNow"></span></button>
-          <button class="btn" data-run="sleep wake"><svg class="ic"><use href="#i-sun"/></svg><span data-t="wake"></span></button>
-          <button class="btn" data-run="restart"><svg class="ic"><use href="#i-restart"/></svg><span data-t="restart"></span></button>
-        </div>
-        <div class="note" id="charNote"></div>
-        <span class="label" data-t="charsTitle"></span>
-        <div class="chars" id="charList"></div>
-        <div class="note" id="charListNote"></div>
-        <span class="label" data-t="newTitle"></span>
-        <form class="newChar" id="newForm">
-          <label><span data-t="newName"></span><input id="nName" autocomplete="off" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"></label>
-          <div class="seg" id="nHow"><button type="button" data-how="lang" data-t="newFromLang"></button><button type="button" data-how="copy" data-t="newCopy"></button></div>
-          <div class="grp" id="nLangGrp">
-            <label><span data-t="language"></span><select id="nLang"></select></label>
-            <label><span data-t="persona"></span><select id="nPersona"></select></label>
-          </div>
-          <div class="grp" id="nCopyGrp" hidden>
-            <label><span data-t="newFrom"></span><select id="nFrom"></select></label>
-            <label class="check"><input type="checkbox" id="nMem"><span data-t="newWithMemory"></span></label>
-          </div>
-          <div class="actions"><button class="btn primary" type="submit"><span data-t="newMake"></span></button></div>
-        </form>
-        <div class="note" id="newNote"></div>
-        <p class="soft small" data-t="newHint"></p>
+        <section class="sec">
+          <span class="label" data-t="charNowTitle"></span>
+          <dl class="list">
+            <div><dt data-t="name"></dt><dd id="cName">…</dd></div>
+            <div><dt data-t="language"></dt><dd id="cLang">…</dd></div>
+            <div><dt data-t="persona"></dt><dd id="cPersona">…</dd></div>
+            <div><dt data-t="icon"></dt><dd id="cIcon">…</dd></div>
+          </dl>
+          <div class="actions"><button class="btn" data-run="restart"><svg class="ic"><use href="#i-restart"/></svg><span data-t="restart"></span></button></div>
+          <div class="note" id="charNote"></div>
+        </section>
+        <section class="sec">
+          <span class="label" data-t="charsTitle"></span>
+          <div class="rows" id="charList"></div>
+          <div class="note" id="charListNote"></div>
+        </section>
+        <section class="sec">
+          <details class="newChar">
+            <summary class="item"><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle"></span></span></summary>
+            <form id="newForm">
+              <dl class="list">
+                <div><dt data-t="newName"></dt><dd><input id="nName" autocomplete="off" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" placeholder="aoi"></dd></div>
+                <div><dt data-t="newHow"></dt><dd><div class="seg" id="nHow"><button type="button" data-how="lang" data-t="newFromLang"></button><button type="button" data-how="copy" data-t="newCopy"></button></div></dd></div>
+                <div class="grp" id="nLangGrp"><dt data-t="language"></dt><dd><select id="nLang"></select></dd></div>
+                <div class="grp" id="nPersonaGrp"><dt data-t="persona"></dt><dd><select id="nPersona"></select></dd></div>
+                <div class="grp" id="nCopyGrp" hidden><dt data-t="newFrom"></dt><dd><select id="nFrom"></select><label class="check"><input type="checkbox" id="nMem"><span data-t="newWithMemory"></span></label></dd></div>
+              </dl>
+              <div class="actions"><button class="btn primary" type="submit"><span data-t="newMake"></span></button></div>
+            </form>
+            <div class="note" id="newNote"></div>
+            <p class="soft small" data-t="newHint"></p>
+          </details>
+        </section>
       </div>
     </aside>
 
@@ -137,21 +139,25 @@
     <aside class="panel" id="panel-settings" hidden>
       <header><span class="dot"></span><h2 data-t="settings"></h2><button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
       <div class="body">
-        <span class="label" data-t="her"></span>
-        <div class="tiles">
-          <button class="tile" id="sleepTile"><div class="row"><span class="h2" id="sleepLabel" data-t="sleepNow"></span><svg class="ic orange"><use id="sleepIcon" href="#i-moon"/></svg></div><span class="sub" id="sleepSub" data-t="sleepSub"></span></button>
-          <button class="tile" id="avatarTile"><div class="row"><span class="h2" id="avatarText"></span><svg class="ic accent"><use id="avatarIcon" href="#i-open"/></svg></div><span class="sub" id="avatarSub"></span></button>
-          <button class="tile" data-open="character"><div class="row"><span class="h2" data-t="character"></span><svg class="ic blue"><use href="#i-person"/></svg></div><span class="sub" data-t="characterSub"></span></button>
-          <button class="tile" data-open="voice"><div class="row"><span class="h2" data-t="voice"></span><svg class="ic blue"><use href="#i-wave"/></svg></div><span class="sub" data-t="voiceSub"></span></button>
-        </div>
-        <div class="note" id="setNote"></div>
-        <span class="label" data-t="look"></span>
-        <div class="seg big" id="themes">
-          <button data-pick="auto" data-t="themeAuto"></button>
-          <button data-pick="light" data-t="themeLight"></button>
-          <button data-pick="dark" data-t="themeDark"></button>
-        </div>
-        <p class="soft small" data-t="themeAutoHint"></p>
+        <section class="sec">
+          <span class="label" data-t="her"></span>
+          <div class="rows">
+            <button class="item" id="sleepTile"><svg class="ic orange"><use id="sleepIcon" href="#i-moon"/></svg><span class="tx"><span class="t" id="sleepLabel" data-t="sleepNow"></span><span class="s" id="sleepSub" data-t="sleepSub"></span></span></button>
+            <button class="item" id="avatarTile"><svg class="ic accent"><use id="avatarIcon" href="#i-open"/></svg><span class="tx"><span class="t" id="avatarText"></span><span class="s" id="avatarSub"></span></span></button>
+            <button class="item" data-open="character"><svg class="ic blue"><use href="#i-person"/></svg><span class="tx"><span class="t" data-t="character"></span><span class="s" data-t="characterSub"></span></span><span class="go">›</span></button>
+            <button class="item" data-open="voice"><svg class="ic blue"><use href="#i-wave"/></svg><span class="tx"><span class="t" data-t="voice"></span><span class="s" data-t="voiceSub"></span></span><span class="go">›</span></button>
+          </div>
+          <div class="note" id="setNote"></div>
+        </section>
+        <section class="sec">
+          <span class="label" data-t="look"></span>
+          <div class="seg" id="themes">
+            <button data-pick="auto" data-t="themeAuto"></button>
+            <button data-pick="light" data-t="themeLight"></button>
+            <button data-pick="dark" data-t="themeDark"></button>
+          </div>
+          <p class="soft small" data-t="themeAutoHint"></p>
+        </section>
       </div>
     </aside>
 
