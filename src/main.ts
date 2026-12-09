@@ -23,6 +23,7 @@ interface DesktopBridge {
   onMoved?(cb: (to: { url: string; token: string; bodyPage: string }) => void): void;
   /** How far the core's start is (modules started of all): now, and as it goes. */
   onProgress?(cb: (p: { done: number; total: number }) => void): void;
+  onLeaving?(cb: () => void): void;
   /** Put her in her place in the GUI, or back on the desktop. */
   dock(): void;
   undock(): void;
@@ -606,6 +607,8 @@ let coreName = 'nimbi';
 // the loading screen while the core is not connected (at the start, switching, lost)
 const loading = createLoading(W);
 desktop?.onProgress?.((p) => loading.progress(p));
+// a switch: the loading screen comes over everything before the old core stops
+desktop?.onLeaving?.(() => loading.show());
 $('loadMin').addEventListener('click', () => desktop?.minimize());
 $('loadClose').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 async function connect(): Promise<void> {
