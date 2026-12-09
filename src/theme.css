@@ -148,3 +148,7 @@
 .room .l-evening { background-image: url(room-evening.jpg); }
 .room .l-night { background-image: url(room-night.jpg); }
 :root[data-room='morning'] .l-morning, :root[data-room='day'] .l-day, :root[data-room='evening'] .l-evening, :root[data-room='night'] .l-night { opacity: 1; }
+
+/* the kit's slider: a soft track and a dark knob ringed in lime (night: a lime knob ringed in dark) */
+:root, :root[data-theme='light'] { --track: #e2e8f0; --track-line: transparent; --thumb: #161922; --thumb-ring: #c8f135; }
+:root[data-theme='dark'] { --track: #131722; --track-line: #2a3347; --thumb: #c8f135; --thumb-ring: #161922; }

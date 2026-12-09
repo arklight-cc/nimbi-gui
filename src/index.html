@@ -171,6 +171,11 @@
             <button class="item" data-open="character"><svg class="ic blue"><use href="#i-person"/></svg><span class="tx"><span class="t" data-t="character"></span><span class="s" data-t="characterSub"></span></span><span class="go">›</span></button>
             <button class="item" data-open="voice"><svg class="ic blue"><use href="#i-wave"/></svg><span class="tx"><span class="t" data-t="voice"></span><span class="s" data-t="voiceSub"></span></span><span class="go">›</span></button>
           </div>
+          <div class="sizeRow" id="sizeRow" hidden>
+            <div class="sizeHead"><span class="t" data-t="bodySize"></span><span class="mono pct" id="sizeVal"></span></div>
+            <div class="seg" id="sizePick"><button data-share="0" data-t="sizeSmall"></button><button data-share="1" data-t="sizeMedium"></button><button data-share="2" data-t="sizeLarge"></button></div>
+            <input type="range" class="slider" id="sizeSlider" min="45" max="180" step="5">
+          </div>
           <div class="note" id="setNote"></div>
         </section>
         <section class="sec">

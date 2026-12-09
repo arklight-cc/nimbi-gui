@@ -33,6 +33,9 @@ interface DesktopBridge {
   minimize(): void;
   maximize(): void;
   close(): void;
+  /** Her size on the desktop as a share of the screen's height, and the tray's small / medium / large. */
+  bodySize?(): Promise<{ share: number; sizes: number[]; medium: number } | null>;
+  setBodySize?(share: number): void;
   /** The characters in the nimbi home (the one running marked), and starting again with another ('' when it goes ahead). */
   characters?(): Promise<{ name: string; path: string; last: boolean; exists: boolean; current: boolean }[]>;
   switchTo?(name: string): Promise<string>;
@@ -125,6 +128,7 @@ function openPanel(name: string) {
   const [which, sub] = name.split(':') as [string, string | undefined];
   panel = which;
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
+  if (which === 'settings') void showSize();
   if (which === 'chat') {
     if (sub === 'dm' || sub === 'vc') setMode(sub);
     $('say').focus();
@@ -657,6 +661,36 @@ desktop?.onMoved?.((to) => {
   if (to.bodyPage && frame.src) frame.src = to.bodyPage;
   core.moveTo(to.url, to.token);
 });
+
+// her size on the desktop (settings): small / medium / large as in the tray, or any size between; shown as a
+// share of medium. Inside the GUI it is the size she has when she goes out
+async function showSize() {
+  const s = await desktop?.bodySize?.();
+  if (!s) return;
+  $('sizeRow').hidden = false;
+  const pct = Math.round((s.share / s.medium) * 100);
+  $<HTMLInputElement>('sizeSlider').value = String(pct);
+  $('sizeVal').textContent = `${pct}%`;
+  for (const b of document.querySelectorAll<HTMLElement>('#sizePick button')) {
+    const want = s.sizes[Number(b.dataset.share)];
+    b.classList.toggle('on', want !== undefined && Math.abs(want - s.share) < 0.02);
+  }
+  sizes = s;
+}
+let sizes: { sizes: number[]; medium: number } | null = null;
+function setSize(share: number) {
+  desktop?.setBodySize?.(share);
+  setTimeout(() => void showSize(), 150);
+}
+$('sizeSlider').addEventListener('input', () => ($('sizeVal').textContent = `${$<HTMLInputElement>('sizeSlider').value}%`));
+$('sizeSlider').addEventListener('change', () => sizes && setSize((Number($<HTMLInputElement>('sizeSlider').value) / 100) * sizes.medium));
+for (const b of document.querySelectorAll<HTMLElement>('#sizePick button')) {
+  b.addEventListener('click', () => {
+    const want = sizes?.sizes[Number(b.dataset.share)];
+    if (want !== undefined) setSize(want);
+  });
+}
+void showSize();
 
 // the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
 // Saved into its files by the desktop; "save and apply" starts the running character's core again to take them
