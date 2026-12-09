@@ -292,6 +292,11 @@ button.item:hover, summary.item:hover { background: var(--raised); }
 .leaf input:not([type='checkbox']), .env input, .envAdd input { height: 32px; }
 .leaf input.num { flex: none; width: 120px; }
 .leaf input[type='checkbox'] { margin-top: 5px; }
+.leaf.changed > .k, .tree summary.changed .t { color: var(--primary); font-weight: 700; }
+.leaf.changed > .k::before, .tree summary.changed .t::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); margin-right: 6px; vertical-align: middle; }
+.leaf:not(.changed) > .reset { visibility: hidden; }
+.leaf.addKey input { flex: 1; min-width: 0; }
+.tree .kids .kids .leaf .k { width: 100px; }
 .leaf textarea { resize: vertical; line-height: 20px; min-height: 32px; }
 textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height: 18px; }
 .leaf :focus, .env input:focus, .envAdd input:focus, textarea.json:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

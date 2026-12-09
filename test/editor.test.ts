@@ -14,3 +14,20 @@ describe('the persona editor', () => {
     expect(summary(0.5)).toBe('0.5');
   });
 });
+
+describe('the config editor', () => {
+  it('shows default and local merged, and saves only what differs from the default', async () => {
+    const { merge, diffFrom, typed } = await import('../src/editor.ts');
+    const base = { talk: { historyChars: 1000, keep: true }, packages: ['a', 'b'], kernel: { name: 'x' } };
+    const local = { talk: { historyChars: 900 }, llm: { active: 'm' } };
+    const m = merge(base, local);
+    expect(m).toEqual({ talk: { historyChars: 900, keep: true }, packages: ['a', 'b'], kernel: { name: 'x' }, llm: { active: 'm' } });
+    expect(base.talk.historyChars).toBe(1000);
+    expect(diffFrom(m, base)).toEqual(local);
+    // put back to the default: gone from local; a list is replaced whole
+    (m.talk as { historyChars: number }).historyChars = 1000;
+    m.packages = ['a'];
+    expect(diffFrom(m, base)).toEqual({ packages: ['a'], llm: { active: 'm' } });
+    expect([typed('true'), typed('12'), typed('{}'), typed('[]'), typed('ja'), typed('')]).toEqual([true, 12, {}, [], 'ja', '']);
+  });
+});

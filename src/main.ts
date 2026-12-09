@@ -7,7 +7,7 @@
  * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
-import { renderTree, type Json } from './editor.ts';
+import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { createLoading } from './loading.ts';
 import { ask } from './dialog.ts';
@@ -47,6 +47,9 @@ interface DesktopBridge {
   writePersona?(name: string, text: string): Promise<string>;
   readEnv?(name: string): Promise<{ entries?: { key: string; value: string; note: string }[]; error?: string }>;
   writeEnv?(name: string, entries: { key: string; value: string }[]): Promise<string>;
+  /** A character's config/default.toml and local.toml apart; local.toml written ('' when written, else why not). */
+  readConfig?(name: string): Promise<{ dir?: string; default?: Record<string, Json>; local?: Record<string, Json>; error?: string }>;
+  writeConfig?(name: string, local: Record<string, Json>): Promise<string>;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
@@ -657,25 +660,32 @@ desktop?.onMoved?.((to) => {
 
 // the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
 // Saved into its files by the desktop; "save and apply" starts the running character's core again to take them
-const editing: { name: string; current: boolean; tab: 'persona' | 'env'; draft: Json | null; env: { key: string; value: string; note: string }[] } = {
-  name: '',
-  current: false,
-  tab: 'persona',
-  draft: null,
-  env: [],
-};
-const treeWords = { add: W.add, remove: W.remove };
-function setTab(t: 'persona' | 'env') {
+type Tab = 'persona' | 'config' | 'env';
+type Plain = Record<string, Json>;
+const editing: {
+  name: string;
+  current: boolean;
+  tab: Tab;
+  draft: Json | null;
+  env: { key: string; value: string; note: string }[];
+  // the config: default.toml, the merged values being edited, and local.toml as read (written only when it changes)
+  config: { base: Plain; draft: Plain; local: Plain } | null;
+} = { name: '', current: false, tab: 'persona', draft: null, env: [], config: null };
+const treeWords = { add: W.add, remove: W.remove, reset: W.resetDefault, newKey: W.newKey, newValue: W.newValue };
+function setTab(t: Tab) {
   editing.tab = t;
   for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.classList.toggle('on', b.dataset.tab === t);
   $('edPersona').hidden = t !== 'persona';
+  $('edConfig').hidden = t !== 'config';
   $('edEnv').hidden = t !== 'env';
 }
-for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.addEventListener('click', () => setTab(b.dataset.tab === 'env' ? 'env' : 'persona'));
+for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.addEventListener('click', () => setTab((b.dataset.tab as Tab | undefined) ?? 'persona'));
 
 async function openEditor(name: string, current: boolean) {
   if (!desktop?.readPersona || !desktop.readEnv) return;
-  Object.assign(editing, { name, current, draft: null, env: [] });
+  Object.assign(editing, { name, current, draft: null, env: [], config: null });
+  $('cfgTree').replaceChildren();
+  $('cfgDir').textContent = '';
   $('editTitle').textContent = `${W.edit}: ${name}`;
   $('edNote').textContent = '';
   $('edApply').hidden = !current;
@@ -684,7 +694,15 @@ async function openEditor(name: string, current: boolean) {
   $('edJson').hidden = true;
   setTab('persona');
   openPanel('edit');
-  const [p, e] = await Promise.all([desktop.readPersona(name), desktop.readEnv(name)]);
+  const [p, e, c] = await Promise.all([desktop.readPersona(name), desktop.readEnv(name), desktop.readConfig?.(name)]);
+  if (c?.error) $('edNote').textContent = `${W.failed} (${c.error})`;
+  else if (c) {
+    const base = c.default ?? {};
+    const local = c.local ?? {};
+    editing.config = { base, draft: merge(base, local), local: diffFrom(merge(base, local), base) };
+    $('cfgDir').textContent = c.dir ?? '';
+    drawConfig();
+  }
   if (p.error || p.text === undefined) {
     $('edTree').replaceChildren();
     $('edNote').textContent = `${W.failed} (${p.error ?? '?'})`;
@@ -700,6 +718,11 @@ async function openEditor(name: string, current: boolean) {
   if (e.error) $('edNote').textContent = `${W.failed} (${e.error})`;
   editing.env = e.entries ?? [];
   drawEnv();
+}
+
+function drawConfig() {
+  const c = editing.config;
+  if (c) renderTree($('cfgTree'), c.draft, treeWords, 0, { names: ja ? CONFIG_JA : {}, base: c.base, addKeys: true });
 }
 
 $('edRaw').addEventListener('change', () => {
@@ -794,7 +817,15 @@ async function saveEdits(): Promise<boolean> {
   text = JSON.stringify(editing.draft, null, 2);
   const why = editing.draft === null ? '' : await desktop.writePersona(editing.name, text);
   const whyEnv = why ? '' : await desktop.writeEnv(editing.name, editing.env.map(({ key, value }) => ({ key, value })));
-  const fail = why || whyEnv;
+  // local.toml is written only when it changes (writing it drops its comments; the one before is kept)
+  const c = editing.config;
+  const local = c ? diffFrom(c.draft, c.base) : null;
+  let whyCfg = '';
+  if (!why && !whyEnv && c && local && !same(local, c.local)) {
+    whyCfg = desktop.writeConfig ? await desktop.writeConfig(editing.name, local) : 'not allowed';
+    if (!whyCfg) c.local = local;
+  }
+  const fail = why || whyEnv || whyCfg;
   $('edNote').textContent = fail ? `${W.failed} (${fail})` : editing.current ? W.saved : W.notRunningApply;
   return !fail;
 }
