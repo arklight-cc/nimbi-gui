@@ -107,11 +107,14 @@ $('close').addEventListener('click', () => (desktop ? desktop.close() : window.c
 if (desktop) {
   $('min').addEventListener('click', () => desktop.minimize());
   $('max').addEventListener('click', () => desktop.maximize());
-  desktop.onMaximized((max) => $('maxIcon').setAttribute('href', max ? '#i-restore' : '#i-max'));
+  desktop.onMaximized((max) => {
+    $('maxIcon').setAttribute('href', max ? '#i-restore' : '#i-max');
+    $('loadMaxIcon').setAttribute('href', max ? '#i-restore' : '#i-max');
+  });
   $('top').addEventListener('dblclick', (e) => {
     if (!(e.target as HTMLElement).closest('button')) desktop.maximize();
   });
-} else for (const id of ['min', 'max']) $(id).hidden = true;
+} else for (const id of ['min', 'max', 'loadMin', 'loadMax']) $(id).hidden = true;
 
 // the panels over the tiles: one at a time; Escape or the cross closes it
 let panel = '';
@@ -610,6 +613,7 @@ desktop?.onProgress?.((p) => loading.progress(p));
 // a switch: the loading screen comes over everything before the old core stops
 desktop?.onLeaving?.(() => loading.show());
 $('loadMin').addEventListener('click', () => desktop?.minimize());
+$('loadMax').addEventListener('click', () => desktop?.maximize());
 $('loadClose').addEventListener('click', () => (desktop ? desktop.close() : window.close()));
 async function connect(): Promise<void> {
   loading.show();

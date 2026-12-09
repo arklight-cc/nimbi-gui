@@ -315,7 +315,7 @@ textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height
   background-image: repeating-linear-gradient(-45deg, var(--ld-a) 0px, var(--ld-a) 34px, var(--ld-b) 34px, var(--ld-b) 68px);
 }
 .loadVignette { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.05) 0%, rgba(10, 14, 22, 0.28) 78%); }
-.loadCaption { position: absolute; top: var(--gap); right: var(--margin); display: flex; gap: 4px; }
+.loadCaption { position: absolute; top: var(--gap); right: var(--margin); display: flex; gap: 8px; }
 .loadCaption button { -webkit-app-region: no-drag; }
 .loadCenter { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; }
 .loadIcon { width: min(260px, 38vh); height: min(260px, 38vh); display: block; overflow: visible; }
@@ -356,3 +356,15 @@ textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height
 .dlgHead + .dlgFoot { margin-top: 20px; }
 .dlgFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 22px 18px; background: var(--foot); border-top: 1px solid var(--line-soft); }
 .dlgActs { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* its window buttons: the kit's icon buttons on the stripes (as on the kit's striped dialog head); close is round */
+.ldBtn {
+  -webkit-app-region: no-drag; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.1); color: #f2f4f8;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.07); transition: var(--press);
+}
+.ldBtn .ic { width: 16px; height: 16px; }
+.ldBtn:hover { transform: translateY(-1px); background: rgb(255 255 255 / 0.16); border-color: rgb(255 255 255 / 0.3); }
+.ldBtn:active { transform: scale(0.97); }
+.ldBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ldBtn.ldX { border-radius: 999px; }
+.ldBtn.ldX:hover { background: var(--danger); border-color: #b91c1c; color: #fff; }
