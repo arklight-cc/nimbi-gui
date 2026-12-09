@@ -310,13 +310,13 @@ setInterval(() => call && showCall(), 1000);
 $('callTile').addEventListener('click', () => void runButton(call ? 'leave' : 'join', $('homeNote')));
 showCall();
 
-// sleep: one tile, sleep while she is up and wake while she is not; her state in the pill at the top
+// sleep: one row in the settings, sleep while she is up and wake while she is not (her state is not on the home:
+// the owner, 2026-12-09; the pill at the top shows only while the core is not connected)
 let sleeping = false;
 $('sleepTile').addEventListener('click', () => void runButton(sleeping ? 'sleep wake' : 'sleep now', $('setNote')));
 async function refreshState() {
   const r = await core.run('sleep');
   const state = /^(awake|bed|asleep|groggy|dozing)\b/.exec(r.lines[0] ?? '')?.[1] as keyof Words | undefined;
-  $('stateText').textContent = state ? W[state] : (r.lines[0] ?? '…');
   sleeping = !!state && state !== 'awake';
   $('sleepIcon').setAttribute('href', sleeping ? '#i-sun' : '#i-moon');
   $('sleepLabel').textContent = sleeping ? W.wake : W.sleepNow;
@@ -626,6 +626,8 @@ async function connect(): Promise<void> {
   loading.show();
   $('conn').className = 'dot wait';
   $('statePill').title = W.connecting;
+  $('stateText').textContent = W.connecting;
+  $('statePill').hidden = false;
   for (;;) {
     try {
       const w = await core.connect();
@@ -637,6 +639,7 @@ async function connect(): Promise<void> {
   }
   $('conn').className = 'dot';
   $('statePill').title = W.connected;
+  $('statePill').hidden = true;
   $('homeNote').textContent = '';
   core.subscribe();
   followLogs();
@@ -647,6 +650,8 @@ async function connect(): Promise<void> {
 core.onLost = () => {
   $('conn').className = 'dot bad';
   $('statePill').title = W.connecting;
+  $('stateText').textContent = W.connecting;
+  $('statePill').hidden = false;
   $('homeNote').textContent = W.lost;
   following = null;
   void connect();
