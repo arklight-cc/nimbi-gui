@@ -389,7 +389,7 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .suStripes { position: absolute; inset: -160px; z-index: 0; pointer-events: none; display: none; will-change: transform;
   background: repeating-linear-gradient(-45deg, #242d3d 0px, #242d3d 20px, #313c50 20px, #313c50 40px); }
 .setup.welcome .suStripes { display: block; }
-.suTop { position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 16px 24px; -webkit-app-region: drag; }
+.suTop { position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 24px; -webkit-app-region: drag; }
 .suTop button { -webkit-app-region: no-drag; }
 .suBrand { display: flex; align-items: center; gap: 10px; justify-self: start; }
 .suBadge { width: 32px; height: 32px; border-radius: 10px; background: #242d3d; display: grid; place-items: center; flex: none; }
@@ -399,7 +399,7 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .suBrandName { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
 .setup.welcome .suBrandName { color: #fff; }
 .suCaption { display: flex; gap: 8px; justify-self: end; }
-.suSteps { width: min(780px, calc(100vw - 520px)); display: flex; gap: 6px; }
+.suSteps { width: 100%; max-width: 780px; justify-self: center; display: flex; gap: 6px; }
 .setup.welcome .suSteps { visibility: hidden; }
 .suStep { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; border: 0; background: none; cursor: default; text-align: left; }
 .suStep.done { cursor: pointer; }
@@ -492,4 +492,5 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .setup:not(.welcome) .ldBtn { background: var(--ghost); border-color: var(--line-soft); color: var(--text-soft); box-shadow: var(--shadow-ghost); }
 .setup:not(.welcome) .ldBtn:hover { background: var(--ghost-hover); border-color: var(--line); color: var(--text); }
 .setup:not(.welcome) .ldBtn.ldX:hover { background: var(--danger); border-color: #b91c1c; color: #fff; }
-@media (max-width: 1000px) { .suSteps .nm { display: none; } .suCards { grid-template-columns: 1fr 1fr; } }
+/* a narrow window keeps the step names, smaller (cut with … when they still do not fit) */
+@media (max-width: 1000px) { .suStep .nm { font-size: 9px; letter-spacing: 0.02em; } .suCards { grid-template-columns: 1fr 1fr; } }
