@@ -131,7 +131,6 @@ const ja = {
   themeDark: '暗い',
   themeAutoHint: '「時間で変える」は、部屋の絵を朝（5時〜）・昼（9時〜）・夕方（16時〜）・夜（19時〜）と変えます。夕方と夜は暗い色です。時計を押すと、次の時間の部屋を1分だけ見られます。',
   // the first setup
-  suLead: 'あなたのデスクトップに、話し相手を。',
   suStart: 'はじめる',
   suStepNames: 'ようこそ,キャラクター,会話のモデル,声と聞き取り,ダウンロード,Discord,準備完了',
   suCharTitle: '最初のキャラクター',
@@ -198,7 +197,6 @@ const ja = {
   suAbortText: '入れた内容はまだ保存されていません。',
   suAbort: '中断する',
   suContinue: '続ける',
-  suOpen: 'セットアップで作る',
 } as const;
 
 export type Words = { [K in keyof typeof ja]: string };
@@ -331,7 +329,6 @@ const en: Words = {
   themeLight: 'Light',
   themeDark: 'Dark',
   themeAutoHint: '"By the time" changes her room through morning (from 5), day (9), evening (16) and night (19); the evening and night are dark. Click the clock to see the next room for a minute.',
-  suLead: 'A companion on your desktop.',
   suStart: 'Start',
   suStepNames: 'Welcome,Character,Conversation,Voice,Download,Discord,Ready',
   suCharTitle: 'Your first character',
@@ -398,7 +395,6 @@ const en: Words = {
   suAbortText: 'Nothing you entered has been saved yet.',
   suAbort: 'Stop',
   suContinue: 'Continue',
-  suOpen: 'Make with the setup',
 };
 
 export const languages: Record<string, Words> = { ja, en };

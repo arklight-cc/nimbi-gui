@@ -701,11 +701,10 @@ for (const b of document.querySelectorAll<HTMLElement>('#sizePick button')) {
 }
 void showSize();
 
-// the first setup: when there is no character yet, or from the character panel (and again after its language changed)
+// the first setup: only on the first start, when there is no character yet (and again after its language changed;
+// --open-setup on the desktop opens it for trying it out)
 const setup = setupScreen(W, desktop, ja ? 'ja' : 'en');
 if (desktop?.newCharacter && desktop.switchTo) {
-  $('openSetup').hidden = false;
-  $('openSetup').addEventListener('click', () => void setup.open());
   void (async () => {
     const none = desktop.characters ? (await desktop.characters().catch(() => [{}])).length === 0 : false;
     // also when the desktop was started with --open-setup
