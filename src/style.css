@@ -540,3 +540,15 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
    or the setup is over it, it does not (their own top bar drags instead) */
 body:has(.picker:not([hidden])) .load, body:has(.setup:not([hidden])) .load { -webkit-app-region: no-drag; }
 .picker .pkMain, .picker .pkFoot, .setup .suMain, .setup .suWelcome { -webkit-app-region: no-drag; }
+
+/* the editor's model tab: one card per model, and the jobs under each group */
+.modelCard { padding: 4px 12px 2px; border-radius: var(--r-md); background: var(--field); border: 1px solid var(--line-soft); }
+.modelCard + .modelCard { margin-top: 8px; }
+.modelHead { display: flex; align-items: center; gap: 10px; padding: 8px 0 4px; }
+.modelHead .modelName { flex: none; width: 120px; height: 30px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--text); font-weight: 600; outline: none; }
+.modelHead .modelName:hover { border-color: var(--line); }
+.modelHead .soft { flex: 1; min-width: 0; }
+.modelJobs .sub dt { color: var(--text-soft); font-size: 12px; }
+.modelJobs .sub { padding: 6px 0; }
+.modelJobs + .modelJobs { margin-top: 6px; }
+#mdBox { display: flex; flex-direction: column; gap: 14px; }

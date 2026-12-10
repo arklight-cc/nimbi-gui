@@ -8,6 +8,7 @@
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
+import { drawModels, MODEL_WORDS } from './models.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { setupScreen } from './setupView.ts';
 import { type Card, pickerScreen } from './pickerView.ts';
@@ -751,7 +752,7 @@ if (desktop?.newCharacter && desktop.switchTo) {
 
 // the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
 // Saved into its files by the desktop; "save and apply" starts the running character's core again to take them
-type Tab = 'persona' | 'config' | 'env';
+type Tab = 'persona' | 'models' | 'config' | 'env';
 type Plain = Record<string, Json>;
 const editing: {
   name: string;
@@ -768,6 +769,10 @@ function setTab(t: Tab) {
   for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.classList.toggle('on', b.dataset.tab === t);
   $('edPersona').hidden = t !== 'persona';
   $('edConfig').hidden = t !== 'config';
+  $('edModels').hidden = t !== 'models';
+  // both tabs edit the same values: each shows what the other changed
+  if (t === 'models') drawModelTab();
+  else if (t === 'config') drawConfig();
   $('edEnv').hidden = t !== 'env';
 }
 for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.addEventListener('click', () => setTab((b.dataset.tab as Tab | undefined) ?? 'persona'));
@@ -809,6 +814,12 @@ async function openEditor(name: string, current: boolean) {
   if (e.error) $('edNote').textContent = `${W.failed} (${e.error})`;
   editing.env = e.entries ?? [];
   drawEnv();
+}
+
+function drawModelTab() {
+  const c = editing.config;
+  if (!c) return void $('mdBox').replaceChildren();
+  drawModels($('mdBox'), c.draft, editing.env.map((e) => e.key), { ...MODEL_WORDS[ja ? 'ja' : 'en'], remove: W.remove }, drawModelTab);
 }
 
 function drawConfig() {

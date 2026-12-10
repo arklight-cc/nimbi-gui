@@ -130,7 +130,7 @@
 
     <aside class="panel" id="panel-edit" hidden>
       <header><span class="dot"></span><h2 id="editTitle"></h2>
-        <div class="seg" id="editTabs"><button data-tab="persona" data-t="editPersona"></button><button data-tab="config" data-t="editConfig"></button><button data-tab="env">.env</button></div>
+        <div class="seg" id="editTabs"><button data-tab="persona" data-t="editPersona"></button><button data-tab="models" data-t="editModels"></button><button data-tab="config" data-t="editConfig"></button><button data-tab="env">.env</button></div>
         <button class="mini" data-close><svg class="ic"><use href="#i-close"/></svg></button></header>
       <div class="body">
         <section class="sec" id="edPersona">
@@ -138,6 +138,7 @@
           <div class="rows tree" id="edTree"></div>
           <textarea id="edJson" class="json mono" hidden spellcheck="false"></textarea>
         </section>
+        <section class="sec" id="edModels" hidden><div id="mdBox"></div></section>
         <section class="sec" id="edConfig" hidden>
           <div class="edBar"><span class="soft small mono" id="cfgDir"></span></div>
           <p class="soft small" data-t="configHint"></p>
