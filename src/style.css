@@ -457,6 +457,9 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .suOffNote { flex-direction: row; flex-wrap: wrap; gap: 4px 12px; }
 .suOffNote span { font-size: 12px; color: var(--text-subtle); width: 100%; }
 .suTest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.suTest[hidden] { display: none; }
+.suWarn { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--error-bg); color: #dc2626; font-size: 12px; font-weight: 500; line-height: 19px; }
+.suWarn[hidden] { display: none; }
 .suHint { margin: 0; font-size: 12px; line-height: 19px; color: var(--text-subtle); }
 .suHint[hidden] { display: none; }
 .suList { border: 1px solid var(--line-soft); border-radius: 16px; overflow: hidden; }

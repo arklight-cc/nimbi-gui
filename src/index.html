@@ -315,10 +315,15 @@
         <div id="suDiscordForm">
           <div class="suField"><span class="suRowHead"><span data-t="suToken"></span><span class="suPrivate" data-t="suPrivate"></span></span>
             <div class="suSecret"><input id="suToken" class="mono" type="password" autocomplete="off" spellcheck="false"><button type="button" class="suEye" data-for="suToken"></button></div></div>
+          <div class="suTest" id="suDcCheckRow"><button type="button" class="btn" id="suDcCheck"><span data-t="suDcCheck"></span></button><span class="suOk" id="suDcOk" hidden></span><span class="suErr" id="suDcErr" hidden></span></div>
+          <p class="suWarn" id="suDcIntent" data-t="suDcIntent" hidden></p>
+          <div class="suTest" id="suDcInviteRow" hidden><button type="button" class="btn primary" id="suDcInvite"><span data-t="suDcInvite"></span></button><span class="suHint" id="suDcInviteNote"></span></div>
+          <label class="suField" id="suDcPickRow" hidden><span data-t="suDcServer"></span><select id="suDcPick"></select></label>
           <div class="suGrid2">
             <label class="suField"><span data-t="suGuild"></span><input id="suGuild" class="mono" inputmode="numeric" autocomplete="off"></label>
             <label class="suField"><span data-t="suOwner"></span><input id="suOwner" class="mono" inputmode="numeric" autocomplete="off"></label>
           </div>
+          <p class="suHint" id="suDcOwnerNote" data-t="suDcOwnerNote" hidden></p>
           <details class="suHow"><summary data-t="suHowTitle"></summary><p data-t="suHowText"></p></details>
         </div>
       </section>

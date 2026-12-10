@@ -18,9 +18,20 @@ export type SetupBridge = {
   switchTo?(name: string): Promise<string>;
   testLlm?(o: { url: string; key: string }): Promise<{ ok: boolean; models?: string[]; error?: string }>;
   modelsHave?(): Promise<string[]>;
+  discordCheck?(token: string): Promise<DiscordCheck>;
+  discordInvite?(id: string): Promise<string>;
   minimize(): void;
   maximize(): void;
   close(): void;
+};
+
+export type DiscordCheck = {
+  ok: boolean;
+  error?: string;
+  id?: string;
+  name?: string;
+  intent?: boolean;
+  guilds?: { id: string; name: string; owner: string }[];
 };
 
 const LAST = 7;
@@ -301,9 +312,86 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
     c.discord.on = discordOn.checked;
     drawDiscord();
   });
-  $('suToken').addEventListener('input', () => (c.discord.token = $<HTMLInputElement>('suToken').value));
+  $('suToken').addEventListener('input', () => {
+    c.discord.token = $<HTMLInputElement>('suToken').value;
+    dcReset();
+  });
   $('suGuild').addEventListener('input', () => (c.discord.guild = $<HTMLInputElement>('suGuild').value));
-  $('suOwner').addEventListener('input', () => (c.discord.owner = $<HTMLInputElement>('suOwner').value));
+  $('suOwner').addEventListener('input', () => {
+    c.discord.owner = $<HTMLInputElement>('suOwner').value;
+    $('suDcOwnerNote').hidden = true;
+  });
+
+  // with the token alone: who the bot is, the intent it needs, the invite, and the server and owner filled in
+  let dcBot = '';
+  let dcGuilds: { id: string; name: string; owner: string }[] = [];
+  let dcInviting = false;
+  let dcAsked = 0;
+  $('suDcCheckRow').hidden = !desktop?.discordCheck;
+  function dcShown(ok: string, err: string) {
+    $('suDcOk').textContent = ok;
+    $('suDcOk').hidden = !ok;
+    $('suDcErr').textContent = err;
+    $('suDcErr').hidden = !err;
+    $('suToken').classList.toggle('bad', !!err);
+  }
+  function dcReset() {
+    dcBot = '';
+    dcGuilds = [];
+    dcInviting = false;
+    dcAsked++;
+    dcShown('', '');
+    for (const id of ['suDcIntent', 'suDcInviteRow', 'suDcPickRow', 'suDcOwnerNote']) $(id).hidden = true;
+  }
+  function useGuild(g: { id: string; owner: string }) {
+    c.discord.guild = g.id;
+    $<HTMLInputElement>('suGuild').value = g.id;
+    if (g.owner) {
+      c.discord.owner = g.owner;
+      $<HTMLInputElement>('suOwner').value = g.owner;
+      $('suDcOwnerNote').hidden = false;
+    }
+  }
+  async function dcCheck() {
+    const token = c.discord.token.trim();
+    if (!desktop?.discordCheck || !token) return;
+    const asked = ++dcAsked;
+    dcShown(W.suDcChecking, '');
+    const r = await desktop.discordCheck(token).catch((x: unknown) => ({ ok: false, error: String(x) }) as DiscordCheck);
+    if (asked !== dcAsked) return; // the token changed meanwhile
+    if (!r.ok) return dcShown('', r.error === 'token' ? W.suDcBadToken : `${W.failed} (${r.error ?? '?'})`);
+    dcBot = r.id ?? '';
+    dcGuilds = r.guilds ?? [];
+    const where = dcGuilds.length ? W.suDcInGuilds.replace('{n}', String(dcGuilds.length)) : W.suDcNoGuild;
+    dcShown(W.suDcBot.replace('{name}', r.name || dcBot), '');
+    $('suDcErr').textContent = dcGuilds.length ? '' : where;
+    $('suDcErr').hidden = !!dcGuilds.length;
+    $('suDcIntent').hidden = !!r.intent;
+    $('suDcInviteRow').hidden = !dcBot || !desktop.discordInvite;
+    $('suDcInviteNote').textContent = dcInviting ? W.suDcInviteNote : '';
+    const pick = $<HTMLSelectElement>('suDcPick');
+    pick.replaceChildren(...dcGuilds.map((g) => new Option(g.name, g.id)));
+    $('suDcPickRow').hidden = dcGuilds.length < 2;
+    const now = dcGuilds.find((g) => g.id === c.discord.guild.trim());
+    if (now) pick.value = now.id;
+    else if (dcGuilds[0]) useGuild(dcGuilds[0]);
+  }
+  $('suDcCheck').addEventListener('click', () => void dcCheck());
+  $('suToken').addEventListener('change', () => void dcCheck());
+  $('suDcPick').addEventListener('change', () => {
+    const g = dcGuilds.find((x) => x.id === $<HTMLSelectElement>('suDcPick').value);
+    if (g) useGuild(g);
+  });
+  $('suDcInvite').addEventListener('click', async () => {
+    if (!dcBot || !desktop?.discordInvite) return;
+    dcInviting = true;
+    $('suDcInviteNote').textContent = W.suDcInviteNote;
+    await desktop.discordInvite(dcBot);
+  });
+  // back from the browser after the invite: look again
+  window.addEventListener('focus', () => {
+    if (dcInviting && !root.hidden && step === 6) void dcCheck();
+  });
 
   // ---- the hidden keys: shown while asked
   for (const b of root.querySelectorAll<HTMLElement>('.suEye')) {
@@ -446,6 +534,7 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
       pick('suTts', c.tts);
       drawStt();
       drawDiscord();
+      dcReset();
       testShown('', '');
       root.hidden = false;
       if (!ticking) {
