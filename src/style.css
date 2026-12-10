@@ -527,10 +527,7 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .pkCard.missing .pkName b { color: #8894ac; }
 .pkCard.missing .pkName small { font-family: var(--font-body); font-size: 11px; font-weight: 700; color: #f87171; }
 .pkCard.new > span:last-child { font-size: 14px; font-weight: 700; letter-spacing: 0.03em; }
-.pkFoot { position: relative; z-index: 1; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 24px 28px; }
-.pkKeys { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #b4bccf; }
-.pkKeys .kbd { font-size: 11px; padding: 3px 8px; border-radius: 7px; background: rgba(24, 30, 43, 0.85); border-color: #364158; color: #e2e8f0; }
-.pkKeys .pkSep { margin: 0 4px; color: rgb(255 255 255 / 0.25); }
+.pkFoot { position: relative; z-index: 1; flex: none; display: flex; justify-content: flex-end; padding: 24px 28px; }
 .pkAtStart { justify-self: end; display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 16px; background: #181e2b; border: 1px solid #2a3347; box-shadow: 0 12px 28px -8px rgba(6, 9, 16, 0.6); font-size: 13px; font-weight: 700; cursor: pointer; }
 .pkAtStart input { position: absolute; opacity: 0; width: 0; height: 0; }
 .pkSwitch { position: relative; width: 40px; height: 24px; border-radius: 99px; background: #242d3d; border: 1px solid #364158; transition: background 0.14s ease, border-color 0.14s ease; }
@@ -538,6 +535,6 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .pkAtStart input:checked + .pkSwitch { background: #c8f135; border-color: #a8d616; }
 .pkAtStart input:checked + .pkSwitch::after { transform: translateX(16px); background: #161922; }
 .pkAtStart input:focus-visible + .pkSwitch { box-shadow: 0 0 0 3px rgba(200, 241, 53, 0.35); }
-@media (max-width: 1000px) { .pkFoot { grid-template-columns: 1fr auto; } .pkFoot > span:first-child { display: none; } .pkTitle { font-size: 32px; } .pkMain { gap: 32px; } }
+@media (max-width: 1000px) { .pkTitle { font-size: 32px; } .pkMain { gap: 32px; } }
 .pkRow { margin-top: 10px; }
 .pkRow[hidden] { display: none; }

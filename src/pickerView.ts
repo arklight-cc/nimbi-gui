@@ -27,6 +27,8 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
   const root = $('picker');
   let cards: HTMLElement[] = [];
   let at = 0;
+  // the lime frame shows once the keys are used (a mouse needs none)
+  let keyed = false;
   let ticking = false;
   const t0 = performance.now();
   function tick(now: number) {
@@ -39,7 +41,7 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
     if (!cards.length) return;
     at = (i + cards.length) % cards.length;
     cards.forEach((c, j) => {
-      c.classList.toggle('on', j === at);
+      c.classList.toggle('on', keyed && j === at);
       c.setAttribute('aria-selected', String(j === at));
     });
     cards[at]!.focus();
@@ -116,15 +118,20 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
 
   root.addEventListener('keydown', (e) => {
     if (root.hidden || document.querySelector('.dlgBack')) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (step) {
       e.preventDefault();
-      select(at + 1);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      select(at - 1);
+      // the first key shows the frame where it is (the one running), the next ones move it
+      select(keyed ? at + step : at);
+      keyed = true;
+      select(at);
     } else if (e.key === 'Enter' && e.target !== $('pkAtStart')) {
       e.preventDefault();
-      cards[at]?.click();
+      // Enter before any arrow shows the frame first
+      if (!keyed) {
+        keyed = true;
+        select(at);
+      } else cards[at]?.click();
     }
   });
   const toggle = $<HTMLInputElement>('pkAtStart');
@@ -145,6 +152,7 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
       if (list.length < 2) return false;
       toggle.checked = pickAtStart();
       root.hidden = false;
+      keyed = false;
       draw(list);
       if (!ticking) {
         ticking = true;
