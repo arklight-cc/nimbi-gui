@@ -90,6 +90,7 @@
           <span class="label" data-t="charsTitle"></span>
           <div class="rows" id="charList"></div>
           <div class="note" id="charListNote"></div>
+          <label class="check pkRow" id="pkRow" hidden><input type="checkbox" id="pkRowOn"><span data-t="pkAtStartRow"></span></label>
         </section>
         <section class="sec">
           <button class="item" id="openNew" hidden><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle"></span></span><span class="go">›</span></button>
@@ -209,6 +210,29 @@
 </main>
 <!-- the first setup (the owner's Stitch design, 2026-12-10): makes the first character step by step; shown when
      there is none, or from the character panel. Nothing is written until the last step's start button -->
+<!-- the start's character picker (the owner's Stitch design, 2026-12-10): with two or more characters -->
+<div class="picker" id="picker" hidden>
+  <div class="suStripes pkStripes" id="pkStripes" aria-hidden="true"></div>
+  <header class="suTop pkTop">
+    <div class="suBrand"><span class="suBadge"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><use href="#nimbi-face"/></svg></span><span class="suBrandName">nimbi</span></div>
+    <span></span>
+    <div class="suCaption">
+      <button class="ldBtn" id="pkMin" aria-label="minimize"><svg class="ic"><use href="#i-min"/></svg></button>
+      <button class="ldBtn" id="pkMax" aria-label="maximize"><svg class="ic"><use href="#i-max"/></svg></button>
+      <button class="ldBtn ldX" id="pkClose" aria-label="close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+  <main class="pkMain">
+    <h1 class="pkTitle" data-t="pkTitle"></h1>
+    <div class="pkGrid" id="pkGrid" role="listbox"></div>
+  </main>
+  <footer class="pkFoot">
+    <span></span>
+    <div class="pkKeys"><span class="kbd">←</span><span class="kbd">→</span><span data-t="pkChoose"></span><span class="pkSep">·</span><span class="kbd">Enter</span><span data-t="pkStart"></span></div>
+    <label class="pkAtStart"><span data-t="pkAtStart"></span><input type="checkbox" id="pkAtStart"><span class="pkSwitch"></span></label>
+  </footer>
+</div>
+
 <div class="setup" id="setup" hidden>
   <div class="suStripes" id="suStripes" aria-hidden="true"></div>
   <header class="suTop">
