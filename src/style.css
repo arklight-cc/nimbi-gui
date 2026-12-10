@@ -339,7 +339,7 @@ textarea.json { min-height: 60vh; resize: vertical; font-size: 12px; line-height
 
 /* ---- the dialog (the owner's UI kit): a card over the dimmed window ---- */
 .dlgBack {
-  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px;
   background: rgb(var(--scrim) / 0.55); backdrop-filter: blur(4px); animation: dlgIn 0.16s ease;
 }
 .dlgBack.out { opacity: 0; transition: opacity 0.15s ease; }
