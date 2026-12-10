@@ -356,7 +356,6 @@ async function refreshCharacter() {
   const dir = String(configValue(cfg.lines, 'persona.dir') ?? '');
   herName = String(configValue(cfg.lines, 'persona.name') ?? '') || coreName;
   $('cName').textContent = herName;
-  $('charName').textContent = herName;
   // the persona's repository by its short name (nimbi-persona-nimbi/ja: nimbi); the whole path on hover
   const parts = dir.split(/[\\/]/).filter(Boolean);
   $('cPersona').textContent = (parts.at(-2) ?? dir).replace(/^nimbi-persona-/, '') || '—';
