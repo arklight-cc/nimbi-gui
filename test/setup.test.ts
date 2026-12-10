@@ -32,6 +32,7 @@ describe('the first setup', () => {
       { key: 'LLM_CLOUD_API_KEY', value: 'k' },
     ]);
     expect(downloads(c).map((d) => d.what)).toEqual(['embed', 'turn', 'stt']);
+    expect(downloads(c, ['embed', 'reazonspeech-k2-v2']).map((d) => d.what)).toEqual(['turn']);
   });
 
   it('a model on this PC needs no key; Discord half filled counts as off', () => {

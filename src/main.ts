@@ -705,6 +705,13 @@ void showSize();
 // --open-setup on the desktop opens it for trying it out)
 const setup = setupScreen(W, desktop, ja ? 'ja' : 'en');
 if (desktop?.newCharacter && desktop.switchTo) {
+  // a new character is made on the same full screen, from its character step; the small form keeps copying one
+  $('openNew').hidden = false;
+  $('openNew').addEventListener('click', () => void setup.open('new'));
+  $('newSummary').dataset.t = 'newCopyTitle';
+  $('newSummary').textContent = W.newCopyTitle;
+  $('nHow').closest('dd')!.parentElement!.hidden = true;
+  setHow('copy');
   void (async () => {
     const none = desktop.characters ? (await desktop.characters().catch(() => [{}])).length === 0 : false;
     // also when the desktop was started with --open-setup

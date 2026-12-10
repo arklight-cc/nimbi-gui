@@ -17,6 +17,7 @@ export type SetupBridge = {
   writeConfig?(name: string, local: Record<string, Json>): Promise<string>;
   switchTo?(name: string): Promise<string>;
   testLlm?(o: { url: string; key: string }): Promise<{ ok: boolean; models?: string[]; error?: string }>;
+  modelsHave?(): Promise<string[]>;
   minimize(): void;
   maximize(): void;
   close(): void;
@@ -32,6 +33,10 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   let choices: { langs: string[]; personas: { name: string; langs: string[] }[] } = { langs: [], personas: [] };
   let taken: string[] = [];
   let busy = false;
+  // 'first': the first start, from the welcome; 'new': another character, from the character panel (no welcome,
+  // the download step only when something is still to fetch, closing leaves the app open)
+  let mode: 'first' | 'new' = 'first';
+  let have: string[] = [];
   const names = W.suStepNames.split(',');
 
   // ---- the welcome's logo: the stripes move, the eyes glance and blink, the bubble and the sparkle breathe
@@ -67,32 +72,52 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   }
   let ticking = false;
 
-  // ---- the steps
+  // ---- the steps: which are shown, numbered from 1 in that order
+  function order(): number[] {
+    const all = [1, 2, 3, 4, 5, 6, 7];
+    if (mode === 'first') return all;
+    return all.filter((s) => s !== 1 && (s !== 5 || downloads(c, have).length > 0));
+  }
+  const first = () => order()[0]!;
+  const next = () => order().find((s) => s > step) ?? LAST;
+  const prev = () => [...order()].reverse().find((s) => s < step) ?? first();
   function drawSteps() {
     const nav = $('suSteps');
     nav.replaceChildren();
-    names.forEach((n, i) => {
-      const s = i + 1;
+    order().forEach((s, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'suStep' + (s < step ? ' done' : s === step ? ' now' : '');
       b.innerHTML = '<span class="bar"></span><span class="nm"></span>';
-      b.querySelector('.nm')!.textContent = `${s}. ${n}`;
+      b.querySelector('.nm')!.textContent = `${i + 1}. ${names[s - 1]}`;
       b.addEventListener('click', () => s < step && go(s));
       nav.append(b);
     });
   }
+  // the pages' "STEP 0n" follow the numbering shown
+  function numberPages() {
+    const o = order();
+    for (const p of root.querySelectorAll<HTMLElement>('.suPage')) {
+      const e = p.querySelector<HTMLElement>('.suEyebrow');
+      if (!e) continue;
+      e.dataset.text ??= e.textContent ?? '';
+      const i = o.indexOf(Number(p.dataset.step));
+      e.textContent = e.dataset.text.replace(/STEP \d+/, `STEP ${String(i + 1).padStart(2, '0')}`);
+    }
+  }
   function go(n: number) {
-    step = Math.max(1, Math.min(LAST, n));
+    step = Math.max(first(), Math.min(LAST, n));
     root.classList.toggle('welcome', step === 1);
     $('su1').hidden = step !== 1;
     $('suMain').hidden = step === 1;
     for (const p of root.querySelectorAll<HTMLElement>('.suPage')) p.hidden = Number(p.dataset.step) !== step;
     $('suSkip').hidden = step === 2 || step === LAST;
+    $('suBack').hidden = step === first();
     $('suNextLabel').textContent = step === LAST ? W.suLaunch : W.suNext;
     $('suNote').textContent = '';
     if (step === 5) drawDownloads();
     if (step === LAST) drawSummary();
+    numberPages();
     drawSteps();
     (step === 1 ? $('suStart') : $('suNext')).focus();
   }
@@ -243,7 +268,7 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
 
   // ---- 5: what the first start fetches
   function drawDownloads() {
-    const list = downloads(c);
+    const list = downloads(c, have);
     const label = { embed: W.suDlEmbed, turn: W.suDlTurn, stt: W.suDlStt };
     $('suDlList').replaceChildren(
       ...list.map((d) => {
@@ -354,12 +379,12 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   }
 
   // ---- the foot and the keys
-  $('suBack').addEventListener('click', () => (step > 2 ? go(step - 1) : go(1)));
-  $('suSkip').addEventListener('click', () => go(step + 1));
+  $('suBack').addEventListener('click', () => go(prev()));
+  $('suSkip').addEventListener('click', () => go(next()));
   $('suNext').addEventListener('click', () => {
     if (step === 2 && !checkName()) return;
     if (step === LAST) return void make();
-    go(step + 1);
+    go(next());
   });
   root.addEventListener('keydown', (e) => {
     if (root.hidden || document.querySelector('.dlgBack')) return;
@@ -367,19 +392,27 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
     if (e.key === 'Enter' && !typing && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       (step === 1 ? $('suStart') : $('suNext')).click();
-    } else if (e.key === 'Escape' && step > 1) {
+    } else if (e.key === 'Escape' && step > first()) {
       e.preventDefault();
       $('suBack').click();
     }
   });
   $('suMin').addEventListener('click', () => desktop?.minimize());
   $('suMax').addEventListener('click', () => desktop?.maximize());
-  // closing asks first; with no character to go back to, it quits the app
+  // closing asks first; on the first start (no character to go back to) it quits the app
   $('suClose').addEventListener('click', async () => {
     // Esc or a click outside goes on with the setup
-    const stop = await ask({ eyebrow: 'SETUP', title: W.suAbortTitle, text: W.suAbortText, ok: W.suAbort, cancel: W.suContinue, danger: true });
+    const isFirst = mode === 'first';
+    const stop = await ask({
+      eyebrow: isFirst ? 'SETUP' : 'NEW CHARACTER',
+      title: isFirst ? W.suAbortTitle : W.suAbortNewTitle,
+      text: W.suAbortText,
+      ok: W.suAbort,
+      cancel: W.suContinue,
+      danger: true,
+    });
     if (!stop) return;
-    if (taken.length) close();
+    if (!isFirst || taken.length) close();
     else desktop?.close();
   });
 
@@ -389,7 +422,10 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   }
 
   return {
-    async open() {
+    async open(how: 'first' | 'new' = 'first') {
+      mode = how;
+      $('suCharTitle').textContent = how === 'new' ? W.suCharTitleNew : W.suCharTitle;
+      have = desktop?.modelsHave ? await desktop.modelsHave().catch(() => []) : [];
       if (desktop?.newChoices) choices = await desktop.newChoices().catch(() => choices);
       taken = desktop?.characters ? (await desktop.characters().catch(() => [])).map((x) => x.name) : [];
       c = emptyChoices(choices.langs.includes(uiLang) ? uiLang : (choices.langs[0] ?? uiLang));
@@ -406,7 +442,7 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
         ticking = true;
         requestAnimationFrame(tick);
       }
-      go(1);
+      go(first());
     },
   };
 }

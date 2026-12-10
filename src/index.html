@@ -92,8 +92,9 @@
           <div class="note" id="charListNote"></div>
         </section>
         <section class="sec">
+          <button class="item" id="openNew" hidden><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle"></span></span><span class="go">›</span></button>
           <details class="newChar">
-            <summary class="item"><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle"></span></span></summary>
+            <summary class="item"><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle" id="newSummary"></span></span></summary>
             <form id="newForm">
               <dl class="list">
                 <div><dt data-t="newName"></dt><dd><input id="nName" autocomplete="off" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" placeholder="aoi"></dd></div>
@@ -243,7 +244,7 @@
   <main class="suMain" id="suMain" hidden>
     <div class="suCard">
       <section class="suPage" data-step="2">
-        <div class="suHead"><div class="suEyebrow">STEP 02 / CHARACTER</div><h2 data-t="suCharTitle"></h2><p data-t="suCharDesc"></p></div>
+        <div class="suHead"><div class="suEyebrow">STEP 02 / CHARACTER</div><h2 id="suCharTitle" data-t="suCharTitle"></h2><p data-t="suCharDesc"></p></div>
         <div class="suGrid2">
           <label class="suField"><span><span data-t="suName"></span> <b class="req">*</b></span><input id="suName" class="mono" autocomplete="off" spellcheck="false" placeholder="nimbi"><small class="suErr" id="suNameErr" data-t="suNameErr" hidden></small></label>
           <label class="suField"><span data-t="suSpeaks"></span><select id="suCharLang"></select></label>

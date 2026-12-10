@@ -20,7 +20,7 @@ export const STT_MODELS: { id: string; label: string; mb: number; langs: string[
 ];
 
 /** The models every character fetches at its first start (memory embedding at its GPU size, turn taking). */
-export const FIXED_DOWNLOADS = { embed: { label: 'BGE-M3', mb: 1140 }, turn: { label: 'smart-turn', mb: 9 } };
+export const FIXED_DOWNLOADS = { embed: { label: 'BGE-M3', mb: 1140, dir: 'embed' }, turn: { label: 'smart-turn', mb: 9, dir: 'smart-turn-v3' } };
 
 export type Choices = {
   name: string;
@@ -92,13 +92,14 @@ export function envEntries(c: Choices, have: { key: string; value: string }[]): 
 }
 
 /** What the first start fetches, for the download step (sizes in MB, the most it can be). */
-export function downloads(c: Choices): { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] {
-  const out: { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] = [
-    { what: 'embed', ...FIXED_DOWNLOADS.embed },
-    { what: 'turn', ...FIXED_DOWNLOADS.turn },
-  ];
+/** What the first start fetches: the models not in the shared models folder yet (`have`: its folder names). */
+export function downloads(c: Choices, have: string[] = []): { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] {
+  const out: { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] = [];
+  const { embed, turn } = FIXED_DOWNLOADS;
+  if (!have.includes(embed.dir)) out.push({ what: 'embed', label: embed.label, mb: embed.mb });
+  if (!have.includes(turn.dir)) out.push({ what: 'turn', label: turn.label, mb: turn.mb });
   const s = STT_MODELS.find((m) => m.id === c.stt);
-  if (s) out.push({ what: 'stt', label: s.label, mb: s.mb });
+  if (s && !have.includes(s.id)) out.push({ what: 'stt', label: s.label, mb: s.mb });
   return out;
 }
 
