@@ -92,6 +92,7 @@
           <div class="note" id="charListNote"></div>
         </section>
         <section class="sec">
+          <button class="item" id="openSetup" hidden><span class="plus">+</span><span class="tx"><span class="t" data-t="suOpen"></span></span><span class="go">›</span></button>
           <details class="newChar">
             <summary class="item"><span class="plus">+</span><span class="tx"><span class="t" data-t="newTitle"></span></span></summary>
             <form id="newForm">
@@ -206,6 +207,116 @@
     </aside>
   </section>
 </main>
+<!-- the first setup (the owner's Stitch design, 2026-12-10): makes the first character step by step; shown when
+     there is none, or from the character panel. Nothing is written until the last step's start button -->
+<div class="setup" id="setup" hidden>
+  <div class="suStripes" id="suStripes" aria-hidden="true"></div>
+  <header class="suTop">
+    <div class="suBrand"><span class="suBadge"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><use href="#nimbi-face"/></svg></span><span class="suBrandName">nimbi</span></div>
+    <nav class="suSteps" id="suSteps" aria-label="setup"></nav>
+    <div class="suCaption">
+      <button class="ldBtn" id="suMin" aria-label="minimize"><svg class="ic"><use href="#i-min"/></svg></button>
+      <button class="ldBtn" id="suMax" aria-label="maximize"><svg class="ic"><use href="#i-max"/></svg></button>
+      <button class="ldBtn ldX" id="suClose" aria-label="close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <!-- 1: welcome, on the stripes -->
+  <section class="suWelcome" id="su1">
+    <svg class="suLogo" id="suLogo" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+      <defs><mask id="suCut"><rect x="0" y="0" width="512" height="512" fill="white"/><path d="M352 356C352 328 375 306 404 306H424C453 306 476 328 476 356C476 384 453 406 424 406H393L365 423C361 425.5 356 422 357 417.5L362 394C355.5 383.5 352 370.5 352 356Z" fill="black" stroke="black" stroke-width="18" stroke-linejoin="round"/></mask></defs>
+      <g id="suSparkle"><path d="M76 212C76 230 69 237 51 237C69 237 76 244 76 262C76 244 83 237 101 237C83 237 76 230 76 212Z" fill="#F2F4F8" stroke="#F2F4F8" stroke-width="6" stroke-linejoin="round"/></g>
+      <g id="suTicks"><rect x="394" y="64" width="17" height="44" rx="8.5" transform="rotate(14 402.5 86)" fill="#F2F4F8"/><rect x="418" y="92" width="36" height="17" rx="8.5" transform="rotate(-40 436 100.5)" fill="#F2F4F8"/></g>
+      <path d="M106 134C106 119.641 117.641 108 132 108H214C222.837 108 230 115.163 230 124V138C230 146.837 222.837 154 214 154H152V204C152 212.837 144.837 220 136 220H122C113.163 220 106 212.837 106 204V134Z" fill="#F2F4F8"/>
+      <path d="M406 134C406 119.641 394.359 108 380 108H298C289.163 108 282 115.163 282 124V138C282 146.837 289.163 154 298 154H360V204C360 212.837 367.163 220 376 220H390C398.837 220 406 212.837 406 204V134Z" fill="#F2F4F8"/>
+      <path d="M106 346C106 360.359 117.641 372 132 372H214C222.837 372 230 364.837 230 356V342C230 333.163 222.837 326 214 326H152V276C152 267.163 144.837 260 136 260H122C113.163 260 106 267.163 106 276V346Z" fill="#F2F4F8"/>
+      <path mask="url(#suCut)" d="M406 346C406 360.359 394.359 372 380 372H298C289.163 372 282 364.837 282 356V342C282 333.163 289.163 326 298 326H360V276C360 267.163 367.163 260 376 260H390C398.837 260 406 267.163 406 276V346Z" fill="#F2F4F8"/>
+      <g id="suBubble"><path d="M354 356C354 329.5 376.5 308 404 308H424C451.5 308 474 329.5 474 356C474 382.5 451.5 404 424 404H393L365.5 420.5C362 422.6 357.5 419.5 358.5 415.5L363.5 393C357.5 382.5 354 369.8 354 356Z" fill="#F2F4F8"/><circle cx="387" cy="356" r="8" fill="#242D3D"/><circle cx="414" cy="356" r="8" fill="#242D3D"/><circle cx="441" cy="356" r="8" fill="#242D3D"/></g>
+      <rect x="166" y="172" width="180" height="136" rx="34" fill="#F2F4F8"/>
+      <g id="suEyes"><rect x="210" y="208" width="28" height="64" rx="14" fill="#242D3D"/><rect x="274" y="208" width="28" height="64" rx="14" fill="#242D3D"/></g>
+    </svg>
+    <h1 class="suTitle">nimbi</h1>
+    <p class="suLead" data-t="suLead"></p>
+    <div class="suLang" id="suLang"><button data-lang="ja">日本語</button><button data-lang="en">English</button></div>
+    <button class="btn primary suGo" id="suStart"><span data-t="suStart"></span><span class="kbd">Enter</span></button>
+  </section>
+
+  <!-- 2 to 7: one card -->
+  <main class="suMain" id="suMain" hidden>
+    <div class="suCard">
+      <section class="suPage" data-step="2">
+        <div class="suHead"><div class="suEyebrow">STEP 02 / CHARACTER</div><h2 data-t="suCharTitle"></h2><p data-t="suCharDesc"></p></div>
+        <div class="suGrid2">
+          <label class="suField"><span><span data-t="suName"></span> <b class="req">*</b></span><input id="suName" class="mono" autocomplete="off" spellcheck="false" placeholder="nimbi"><small class="suErr" id="suNameErr" data-t="suNameErr" hidden></small></label>
+          <label class="suField"><span data-t="suSpeaks"></span><select id="suCharLang"></select></label>
+        </div>
+        <div class="suField"><span data-t="suPersona"></span><div class="suCards" id="suPersonas"></div></div>
+      </section>
+
+      <section class="suPage" data-step="3" hidden>
+        <div class="suHead"><div class="suEyebrow">STEP 03 / CONVERSATION MODEL</div><h2 data-t="suModelTitle"></h2><p data-t="suModelDesc"></p></div>
+        <div class="seg suSeg" id="suModelSeg"><button data-v="cloud" data-t="suCloud"></button><button data-v="local" data-t="suLocal"></button><button data-v="none" data-t="suNone"></button></div>
+        <div class="suBox" id="suModelForm">
+          <div class="seg" id="suLocalApp" hidden><button data-v="lmstudio">LM Studio</button><button data-v="ollama">Ollama</button></div>
+          <label class="suField" id="suUrlRow"><span data-t="suUrl"></span><input id="suUrl" class="mono" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1"></label>
+          <div class="suField" id="suKeyRow"><span class="suRowHead"><span data-t="suKey"></span><span class="suPrivate" data-t="suPrivate"></span></span>
+            <div class="suSecret"><input id="suKey" class="mono" type="password" autocomplete="off" spellcheck="false"><button type="button" class="suEye" data-for="suKey"></button></div></div>
+          <label class="suField"><span data-t="suModelName"></span><input id="suModel" class="mono" list="suModelList" autocomplete="off" spellcheck="false"><datalist id="suModelList"></datalist></label>
+          <div class="suTest"><button type="button" class="btn" id="suTest"><span data-t="suTest"></span></button><span class="suOk" id="suTestOk" hidden></span><span class="suErr" id="suTestErr" hidden></span></div>
+          <p class="suHint" id="suLocalHint" data-t="suLocalHint" hidden></p>
+        </div>
+        <div class="suBox suOffNote" id="suModelNone" hidden><b data-t="suTalkOff"></b><span data-t="suTalkOffDesc"></span></div>
+      </section>
+
+      <section class="suPage" data-step="4" hidden>
+        <div class="suHead"><div class="suEyebrow">STEP 04 / VOICE &amp; HEARING</div><h2 data-t="suVoiceTitle"></h2><p data-t="suVoiceDesc"></p></div>
+        <div class="suGrid2">
+          <div class="suBox"><div class="suEyebrow">VOICE</div>
+            <div class="suField"><span data-t="suTts"></span><div class="seg suSeg" id="suTts"><button data-v="" data-t="suNone"></button><button data-v="aivisspeech">AivisSpeech</button><button data-v="voicevox">VOICEVOX</button></div></div>
+            <p class="suHint" data-t="suTtsHint"></p></div>
+          <div class="suBox"><div class="suEyebrow">HEARING</div>
+            <label class="suField"><span data-t="suStt"></span><select id="suStt"></select></label>
+            <p class="suHint" data-t="suSttHint"></p></div>
+        </div>
+      </section>
+
+      <section class="suPage" data-step="5" hidden>
+        <div class="suHead"><div class="suEyebrow">STEP 05 / DOWNLOAD</div><h2 data-t="suDlTitle"></h2><p data-t="suDlDesc"></p></div>
+        <div class="suList" id="suDlList"></div>
+        <div class="suBox suTotal"><span data-t="suDlWhen"></span><span><small data-t="suDlTotal"></small><b class="mono" id="suDlSum"></b></span></div>
+      </section>
+
+      <section class="suPage" data-step="6" hidden>
+        <div class="suHead suHeadRow"><div><div class="suEyebrow">STEP 06 / DISCORD (OPTIONAL)</div><h2 data-t="suDiscordTitle"></h2><p data-t="suDiscordDesc"></p></div>
+          <label class="suUse"><span data-t="suUse"></span><input type="checkbox" id="suDiscordOn"></label></div>
+        <div id="suDiscordForm">
+          <div class="suField"><span class="suRowHead"><span data-t="suToken"></span><span class="suPrivate" data-t="suPrivate"></span></span>
+            <div class="suSecret"><input id="suToken" class="mono" type="password" autocomplete="off" spellcheck="false"><button type="button" class="suEye" data-for="suToken"></button></div></div>
+          <div class="suGrid2">
+            <label class="suField"><span data-t="suGuild"></span><input id="suGuild" class="mono" inputmode="numeric" autocomplete="off"></label>
+            <label class="suField"><span data-t="suOwner"></span><input id="suOwner" class="mono" inputmode="numeric" autocomplete="off"></label>
+          </div>
+          <details class="suHow"><summary data-t="suHowTitle"></summary><p data-t="suHowText"></p></details>
+        </div>
+      </section>
+
+      <section class="suPage" data-step="7" hidden>
+        <div class="suHead suHeadRow"><div class="suReadyHead"><span class="suBadge big"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><use href="#nimbi-face"/></svg></span>
+          <div><div class="suEyebrow">STEP 07 / READY</div><h2><span data-t="suReady"></span> — <span class="syne" id="suReadyName"></span></h2></div></div></div>
+        <div class="suGrid2" id="suSummary"></div>
+        <label class="suBox suAvatar"><span><b data-t="suOutside"></b><small data-t="suOutsideDesc"></small></span><input type="checkbox" id="suOutside" checked></label>
+      </section>
+
+      <footer class="suFoot">
+        <button class="btn" id="suBack"><span data-t="suBack"></span><span class="kbd">Esc</span></button>
+        <span class="suNote" id="suNote"></span>
+        <button class="btn subtle" id="suSkip"><span data-t="suSkip"></span></button>
+        <button class="btn primary" id="suNext"><span id="suNextLabel"></span><span class="kbd">Enter</span></button>
+      </footer>
+    </div>
+  </main>
+</div>
+<svg class="defs" aria-hidden="true"><symbol id="nimbi-face" viewBox="0 0 512 512"><path d="M106 134C106 119.641 117.641 108 132 108H214C222.837 108 230 115.163 230 124V138C230 146.837 222.837 154 214 154H152V204C152 212.837 144.837 220 136 220H122C113.163 220 106 212.837 106 204V134Z" fill="#F2F4F8"/><path d="M406 134C406 119.641 394.359 108 380 108H298C289.163 108 282 115.163 282 124V138C282 146.837 289.163 154 298 154H360V204C360 212.837 367.163 220 376 220H390C398.837 220 406 212.837 406 204V134Z" fill="#F2F4F8"/><path d="M106 346C106 360.359 117.641 372 132 372H214C222.837 372 230 364.837 230 356V342C230 333.163 222.837 326 214 326H152V276C152 267.163 144.837 260 136 260H122C113.163 260 106 267.163 106 276V346Z" fill="#F2F4F8"/><path d="M406 346C406 360.359 394.359 372 380 372H298C289.163 372 282 364.837 282 356V342C282 333.163 289.163 326 298 326H360V276C360 267.163 367.163 260 376 260H390C398.837 260 406 267.163 406 276V346Z" fill="#F2F4F8"/><rect x="166" y="172" width="180" height="136" rx="34" fill="#F2F4F8"/><rect x="210" y="208" width="28" height="64" rx="14" fill="#242D3D"/><rect x="274" y="208" width="28" height="64" rx="14" fill="#242D3D"/></symbol></svg>
 <!-- the loading screen (the owner's design, 2026-12-09): over everything while the core is not connected (starting,
      switching characters, lost); its bar is how many of the core's modules have started -->
 <div class="load" id="load" role="status" aria-live="polite">

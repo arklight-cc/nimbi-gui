@@ -9,6 +9,7 @@
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
+import { setupScreen } from './setupView.ts';
 import { createLoading } from './loading.ts';
 import { ask } from './dialog.ts';
 import { wordsFor, type Words } from './i18n.ts';
@@ -53,11 +54,14 @@ interface DesktopBridge {
   /** A character's config/default.toml and local.toml apart; local.toml written ('' when written, else why not). */
   readConfig?(name: string): Promise<{ dir?: string; default?: Record<string, Json>; local?: Record<string, Json>; error?: string }>;
   writeConfig?(name: string, local: Record<string, Json>): Promise<string>;
+  /** Whether an OpenAI-compatible endpoint answers (its models), for the first setup. */
+  testLlm?(o: { url: string; key: string }): Promise<{ ok: boolean; models?: string[]; error?: string }>;
 }
 const desktop = (globalThis as { nimbiDesktop?: DesktopBridge }).nimbiDesktop;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const W: Words = wordsFor(desktop?.language || navigator.language);
+// the GUI's display language: chosen in the first setup, else the system's
+const W: Words = wordsFor(localStorage.getItem('uiLang') || desktop?.language || navigator.language);
 const ja = W === wordsFor('ja');
 
 // the words into the page
@@ -696,6 +700,17 @@ for (const b of document.querySelectorAll<HTMLElement>('#sizePick button')) {
   });
 }
 void showSize();
+
+// the first setup: when there is no character yet, or from the character panel (and again after its language changed)
+const setup = setupScreen(W, desktop, ja ? 'ja' : 'en');
+if (desktop?.newCharacter && desktop.switchTo) {
+  $('openSetup').hidden = false;
+  $('openSetup').addEventListener('click', () => void setup.open());
+  void (async () => {
+    const none = desktop.characters ? (await desktop.characters().catch(() => [{}])).length === 0 : false;
+    if (none || sessionStorage.getItem('setupOpen')) await setup.open();
+  })();
+}
 
 // the editor: a character's persona (folding sections, or the JSON itself) and its .env (values hidden until shown).
 // Saved into its files by the desktop; "save and apply" starts the running character's core again to take them
