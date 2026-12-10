@@ -714,8 +714,10 @@ if (desktop?.newCharacter && desktop.switchTo) {
   setHow('copy');
   void (async () => {
     const none = desktop.characters ? (await desktop.characters().catch(() => [{}])).length === 0 : false;
-    // also when the desktop was started with --open-setup
-    if (none || sessionStorage.getItem('setupOpen') || new URLSearchParams(location.hash.slice(1)).get('setup')) await setup.open();
+    // also when the desktop was started with --open-setup (or --open-new: the new character screen)
+    const asked = new URLSearchParams(location.hash.slice(1)).get('setup');
+    if (asked === 'new' && !none) await setup.open('new');
+    else if (none || sessionStorage.getItem('setupOpen') || asked) await setup.open();
   })();
 }
 
