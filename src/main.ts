@@ -191,8 +191,13 @@ function showAvatar() {
   $('avatarText').textContent = inside ? W.putOutside : W.bringIn;
   $('avatarSub').textContent = inside ? W.outsideSub : W.insideSub;
 }
-if (desktop?.bodyPage) {
-  frame.src = desktop.bodyPage;
+// her body in the GUI: at once, or (the start's picker: nothing started yet) when the chosen character is up
+let avatarReady = false;
+function setUpAvatar(page: string) {
+  if (avatarReady || !desktop?.onDocked) return;
+  avatarReady = true;
+  $('avatarTile').hidden = false;
+  frame.src = page;
   const watch = new ResizeObserver(placeHer);
   watch.observe($('stage'));
   watch.observe(document.querySelector('.said')!);
@@ -208,7 +213,9 @@ if (desktop?.bodyPage) {
   });
   $('avatarTile').addEventListener('click', () => (inside ? desktop.undock() : desktop.dock()));
   showAvatar();
-} else {
+}
+if (desktop?.bodyPage) setUpAvatar(desktop.bodyPage);
+else {
   $('avatarTile').hidden = true;
   $('away').hidden = false;
 }
@@ -675,7 +682,8 @@ void connect();
 desktop?.onMoved?.((to) => {
   msgs.length = 0;
   showMsgs();
-  if (to.bodyPage && frame.src) frame.src = to.bodyPage;
+  if (to.bodyPage && avatarReady) frame.src = to.bodyPage;
+  else if (to.bodyPage) setUpAvatar(to.bodyPage);
   core.moveTo(to.url, to.token);
 });
 
