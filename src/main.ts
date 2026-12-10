@@ -708,7 +708,8 @@ if (desktop?.newCharacter && desktop.switchTo) {
   $('openSetup').addEventListener('click', () => void setup.open());
   void (async () => {
     const none = desktop.characters ? (await desktop.characters().catch(() => [{}])).length === 0 : false;
-    if (none || sessionStorage.getItem('setupOpen')) await setup.open();
+    // also when the desktop was started with --open-setup
+    if (none || sessionStorage.getItem('setupOpen') || new URLSearchParams(location.hash.slice(1)).get('setup')) await setup.open();
   })();
 }
 
