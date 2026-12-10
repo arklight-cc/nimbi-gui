@@ -536,3 +536,7 @@ input.slider:focus-visible { box-shadow: var(--focus-ring); }
 .pkAtStart input:focus-visible + .pkSwitch { box-shadow: 0 0 0 3px rgba(200, 241, 53, 0.35); }
 .pkRow { margin-top: 10px; }
 .pkRow[hidden] { display: none; }
+/* the loading screen drags the window, and Electron takes a drag region below another layer too: while the picker
+   or the setup is over it, it does not (their own top bar drags instead) */
+body:has(.picker:not([hidden])) .load, body:has(.setup:not([hidden])) .load { -webkit-app-region: no-drag; }
+.picker .pkMain, .picker .pkFoot, .setup .suMain, .setup .suWelcome { -webkit-app-region: no-drag; }
