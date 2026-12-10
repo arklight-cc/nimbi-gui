@@ -37,6 +37,8 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   // the download step only when something is still to fetch, closing leaves the app open)
   let mode: 'first' | 'new' = 'first';
   let have: string[] = [];
+  // called when the new character screen is given up (the start's picker shows again)
+  let onGiveUp: (() => void) | undefined;
   const names = W.suStepNames.split(',');
 
   // ---- the welcome's logo: the stripes move, the eyes glance and blink, the bubble and the sparkle breathe
@@ -412,8 +414,10 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
       danger: true,
     });
     if (!stop) return;
-    if (!isFirst || taken.length) close();
-    else desktop?.close();
+    if (!isFirst || taken.length) {
+      close();
+      onGiveUp?.();
+    } else desktop?.close();
   });
 
   function close() {
@@ -422,8 +426,9 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   }
 
   return {
-    async open(how: 'first' | 'new' = 'first') {
+    async open(how: 'first' | 'new' = 'first', giveUp?: () => void) {
       mode = how;
+      onGiveUp = giveUp;
       $('suCharTitle').textContent = how === 'new' ? W.suCharTitleNew : W.suCharTitle;
       have = desktop?.modelsHave ? await desktop.modelsHave().catch(() => []) : [];
       if (desktop?.newChoices) choices = await desktop.newChoices().catch(() => choices);

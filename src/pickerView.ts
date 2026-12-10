@@ -1,8 +1,8 @@
 /**
  * The start's character picker (the owner's Stitch design, 2026-12-10), like a browser's profile picker: when the
- * app starts with two or more characters, which one to talk with. The core has already started the last one; picking
- * it just closes the picker, picking another switches to it. 「新しく作る」 opens the new character screen.
- * The switch at the bottom right (also in the character panel) turns the picker off for the next starts.
+ * app starts with two or more characters, nothing is started until one is picked here (the desktop opens the GUI
+ * with pick=1); then the desktop starts that one. 「新しく作る」 opens the new character screen (given up, the
+ * picker shows again). The switch at the bottom right (also in the character panel) is kept by the desktop.
  */
 import type { Words } from './i18n.ts';
 
@@ -10,16 +10,14 @@ export type Card = { name: string; last: boolean; exists: boolean; current: bool
 
 export type PickerBridge = {
   characterCards?(): Promise<Card[]>;
-  switchTo?(name: string): Promise<string>;
+  startWith?(name: string): Promise<string>;
+  pickAtStart?(): Promise<boolean>;
+  setPickAtStart?(on: boolean): void;
   minimize(): void;
   maximize(): void;
   close(): void;
 };
 
-const KEY = 'pickAtStart';
-/** Whether the picker shows at the start (on unless turned off). */
-export const pickAtStart = () => localStorage.getItem(KEY) !== '0';
-export const setPickAtStart = (on: boolean) => localStorage.setItem(KEY, on ? '1' : '0');
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -60,9 +58,9 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
   }
 
   async function pick(c: Card) {
+    if (!desktop?.startWith) return;
     close();
-    if (c.current || !desktop?.switchTo) return;
-    const why = await desktop.switchTo(c.name);
+    const why = await desktop.startWith(c.name);
     if (why) onError(why);
   }
 
@@ -112,8 +110,8 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
     });
     cards.push(n);
     grid.append(n);
-    // the one running (the last used) first
-    select(Math.max(0, list.filter((c) => c.exists).findIndex((c) => c.current)));
+    // the one used last first
+    select(Math.max(0, list.filter((c) => c.exists).findIndex((c) => c.last)));
   }
 
   root.addEventListener('keydown', (e) => {
@@ -135,7 +133,7 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
     }
   });
   const toggle = $<HTMLInputElement>('pkAtStart');
-  toggle.addEventListener('change', () => setPickAtStart(toggle.checked));
+  toggle.addEventListener('change', () => desktop?.setPickAtStart?.(toggle.checked));
   $('pkMin').addEventListener('click', () => desktop?.minimize());
   $('pkMax').addEventListener('click', () => desktop?.maximize());
   // closing the picker at the start quits, as closing the window does
@@ -150,7 +148,7 @@ export function pickerScreen(W: Words, desktop: PickerBridge | undefined, onNew:
     async open(): Promise<boolean> {
       const list = desktop?.characterCards ? await desktop.characterCards().catch(() => [] as Card[]) : [];
       if (list.length < 2) return false;
-      toggle.checked = pickAtStart();
+      toggle.checked = (await desktop?.pickAtStart?.().catch(() => true)) ?? true;
       root.hidden = false;
       keyed = false;
       draw(list);

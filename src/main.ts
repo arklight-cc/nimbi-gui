@@ -10,7 +10,7 @@ import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { setupScreen } from './setupView.ts';
-import { type Card, pickAtStart, pickerScreen, setPickAtStart } from './pickerView.ts';
+import { type Card, pickerScreen } from './pickerView.ts';
 import { createLoading } from './loading.ts';
 import { ask } from './dialog.ts';
 import { wordsFor, type Words } from './i18n.ts';
@@ -42,6 +42,10 @@ interface DesktopBridge {
   characters?(): Promise<{ name: string; path: string; last: boolean; exists: boolean; current: boolean }[]>;
   /** The characters with their language, persona and icon, for the start's picker. */
   characterCards?(): Promise<Card[]>;
+  /** The start's picker: start the chosen character (nothing runs yet). */
+  startWith?(name: string): Promise<string>;
+  pickAtStart?(): Promise<boolean>;
+  setPickAtStart?(on: boolean): void;
   switchTo?(name: string): Promise<string>;
   /** Making one: the languages and the personas in each; make it ('' when made, else why not); open its folder. */
   newChoices?(): Promise<{ langs: string[]; personas: { name: string; langs: string[] }[] }>;
@@ -708,10 +712,10 @@ void showSize();
 // the first setup: only on the first start, when there is no character yet (and again after its language changed;
 // --open-setup on the desktop opens it for trying it out)
 const setup = setupScreen(W, desktop, ja ? 'ja' : 'en');
-const picker = pickerScreen(W, desktop, () => void setup.open('new'), (why) => ($('charListNote').textContent = `${W.failed} (${why})`));
+const picker = pickerScreen(W, desktop, () => void setup.open('new', () => void picker.open()), (why) => ($('charListNote').textContent = `${W.failed} (${why})`));
 // the picker's switch, also in the character panel (shown with two or more characters)
-$<HTMLInputElement>('pkRowOn').checked = pickAtStart();
-$('pkRowOn').addEventListener('change', () => setPickAtStart($<HTMLInputElement>('pkRowOn').checked));
+void desktop?.pickAtStart?.().then((on) => ($<HTMLInputElement>('pkRowOn').checked = on));
+$('pkRowOn').addEventListener('change', () => desktop?.setPickAtStart?.($<HTMLInputElement>('pkRowOn').checked));
 if (desktop?.newCharacter && desktop.switchTo) {
   // a new character is made on the same full screen, from its character step; the small form keeps copying one
   $('openNew').hidden = false;
@@ -728,7 +732,13 @@ if (desktop?.newCharacter && desktop.switchTo) {
     if (asked === 'new' && !none) await setup.open('new');
     else if (none || sessionStorage.getItem('setupOpen') || asked) await setup.open();
     // the app just started with two or more characters: which one (unless turned off)
-    else if (hash.get('start') && pickAtStart()) await picker.open();
+    // the app started with two or more characters and nothing running yet: which one
+    else if (hash.get('pick') && !(await picker.open())) {
+      // the cards could not be read: the one used last, so the app is not left with nothing running
+      const all = (await desktop.characters?.().catch(() => [])) ?? [];
+      const last = all.find((c) => c.last && c.exists) ?? all.find((c) => c.exists);
+      if (last) await desktop.startWith?.(last.name);
+    }
   })();
 }
 
