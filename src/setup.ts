@@ -1,8 +1,8 @@
 /**
  * The first setup (the owner's Stitch design, 2026-12-10): a new character made step by step. Only what the parts
  * can do now is asked: the conversation model (an OpenAI-compatible endpoint: a cloud one with its key, or LM Studio
- * or Ollama on this PC), the speech engine (AivisSpeech or VOICEVOX running on this PC), the hearing model (one of
- * nimbi-stt's local models), Discord. Every step but the name can be skipped; what is skipped is left off, and
+ * or Ollama on this PC), the speech engine (AivisSpeech or VOICEVOX running on this PC), the hearing models (two of
+ * nimbi-stt's local models: a fast one while the person speaks, an accurate one when they finish), Discord. Every step but the name can be skipped; what is skipped is left off, and
  * nothing is written until the last step: then the character is made (nimbi new), its keys go into its .env, the
  * rest into its config/local.toml, and the desktop switches to it.
  */
@@ -28,7 +28,8 @@ export type Choices = {
   persona: string;
   model: { kind: 'cloud' | 'local' | 'none'; app: 'lmstudio' | 'ollama'; url: string; key: string; model: string };
   tts: '' | 'aivisspeech' | 'voicevox';
-  stt: string;
+  /** fast: while the person speaks; accurate: the finished utterance. One left empty uses the other. */
+  stt: { fast: string; accurate: string };
   discord: { on: boolean; token: string; guild: string; owner: string };
   outside: boolean;
 };
@@ -40,7 +41,7 @@ export function emptyChoices(lang: string): Choices {
     persona: '',
     model: { kind: 'cloud', app: 'lmstudio', url: '', key: '', model: '' },
     tts: '',
-    stt: lang === 'ja' ? 'reazonspeech-k2-v2' : '',
+    stt: lang === 'ja' ? { fast: 'sense-voice', accurate: 'parakeet-ja' } : { fast: '', accurate: '' },
     discord: { on: false, token: '', guild: '', owner: '' },
     outside: true,
   };
@@ -52,7 +53,7 @@ export function features(c: Choices): { talk: boolean; voice: boolean; hearing: 
   return {
     talk: m.kind === 'local' || (m.kind === 'cloud' && !!m.url.trim()),
     voice: !!c.tts,
-    hearing: !!c.stt,
+    hearing: !!(c.stt.fast || c.stt.accurate),
     discord: c.discord.on && !!c.discord.token.trim() && !!c.discord.guild.trim() && !!c.discord.owner.trim(),
   };
 }
@@ -70,7 +71,13 @@ export function localConfig(c: Choices, packages: string[]): Record<string, Json
     out.llm = { dialogue: 'main', extract: 'main', providers: { main } };
   }
   if (f.voice) out.tts = { active: 'voice', providers: { voice: { adapter: 'voicevox', preset: c.tts } } };
-  if (f.hearing) out.stt = { fast: 'ears', accurate: 'ears', providers: { ears: { adapter: 'sherpa', model: c.stt, language: c.lang } } };
+  if (f.hearing) {
+    const fast = c.stt.fast || c.stt.accurate;
+    const accurate = c.stt.accurate || c.stt.fast;
+    const providers: Record<string, Json> = {};
+    for (const id of new Set([fast, accurate])) providers[id] = { adapter: 'sherpa', model: id, language: c.lang };
+    out.stt = { fast, accurate, providers };
+  }
   if (f.discord) out.discord = { guildId: c.discord.guild.trim(), ownerUserId: c.discord.owner.trim() };
   // without Discord its module is not loaded at all (it would only fail for want of a token)
   else if (packages.some((p) => /nimbi-discord$/.test(p))) out.kernel = { packages: packages.filter((p) => !/nimbi-discord$/.test(p)) };
@@ -91,15 +98,16 @@ export function envEntries(c: Choices, have: { key: string; value: string }[]): 
   return out;
 }
 
-/** What the first start fetches, for the download step (sizes in MB, the most it can be). */
 /** What the first start fetches: the models not in the shared models folder yet (`have`: its folder names). */
 export function downloads(c: Choices, have: string[] = []): { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] {
   const out: { what: 'embed' | 'turn' | 'stt'; label: string; mb: number }[] = [];
   const { embed, turn } = FIXED_DOWNLOADS;
   if (!have.includes(embed.dir)) out.push({ what: 'embed', label: embed.label, mb: embed.mb });
   if (!have.includes(turn.dir)) out.push({ what: 'turn', label: turn.label, mb: turn.mb });
-  const s = STT_MODELS.find((m) => m.id === c.stt);
-  if (s && !have.includes(s.id)) out.push({ what: 'stt', label: s.label, mb: s.mb });
+  for (const id of new Set([c.stt.fast, c.stt.accurate])) {
+    const s = STT_MODELS.find((m) => m.id === id);
+    if (s && !have.includes(s.id)) out.push({ what: 'stt', label: s.label, mb: s.mb });
+  }
   return out;
 }
 

@@ -171,7 +171,7 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
   }
   $('suCharLang').addEventListener('change', () => {
     c.lang = $<HTMLSelectElement>('suCharLang').value;
-    if (!STT_MODELS.find((m) => m.id === c.stt)?.langs.includes(c.lang)) c.stt = '';
+    for (const r of ['fast', 'accurate'] as const) if (!STT_MODELS.find((m) => m.id === c.stt[r])?.langs.includes(c.lang)) c.stt[r] = '';
     drawPersonas();
     drawStt();
   });
@@ -258,15 +258,20 @@ export function setupScreen(W: Words, desktop: SetupBridge | undefined, uiLang: 
       pick('suTts', c.tts);
     });
   }
+  const sttSel = { fast: 'suSttFast', accurate: 'suSttSure' } as const;
   function drawStt() {
-    const sel = $<HTMLSelectElement>('suStt');
-    sel.replaceChildren(
-      new Option(W.suNone, ''),
-      ...STT_MODELS.filter((m) => m.langs.includes(c.lang)).map((m) => new Option(`${m.label} — ${sizeText(m.mb)}`, m.id)),
-    );
-    sel.value = c.stt;
+    for (const r of ['fast', 'accurate'] as const) {
+      const sel = $<HTMLSelectElement>(sttSel[r]);
+      sel.replaceChildren(
+        new Option(W.suNone, ''),
+        ...STT_MODELS.filter((m) => m.langs.includes(c.lang)).map((m) => new Option(`${m.label} — ${sizeText(m.mb)}`, m.id)),
+      );
+      sel.value = c.stt[r];
+    }
   }
-  $('suStt').addEventListener('change', () => (c.stt = $<HTMLSelectElement>('suStt').value));
+  for (const r of ['fast', 'accurate'] as const) {
+    $(sttSel[r]).addEventListener('change', () => (c.stt[r] = $<HTMLSelectElement>(sttSel[r]).value));
+  }
 
   // ---- 5: what the first start fetches
   function drawDownloads() {
