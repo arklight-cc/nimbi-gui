@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshName, llmOf, removeModel, rename, usedBy, MODEL_WORDS } from '../src/models.ts';
+import { peopleOf, freshName, llmOf, removeModel, rename, usedBy, MODEL_WORDS } from '../src/models.ts';
 
 const draft = () => ({ llm: { dialogue: 'a', extract: 'b', fallback: 'a', jobs: { diary: 'a', judge: 'b' }, providers: { a: { model: 'q' }, b: { model: 'g' } } } });
 const w = { ...MODEL_WORDS.ja, remove: '' };
@@ -26,6 +26,16 @@ describe('the model tab', () => {
   });
   it('makes the section when there is none', () => {
     const d: Record<string, never> = {};
-    expect(llmOf(d)).toEqual({ providers: {}, jobs: {} });
+    expect(llmOf(d)).toEqual({ providers: {}, jobs: {}, people: {} });
+  });
+  it('people keep their model when it is renamed, and lose it when it is removed', () => {
+    const l = llmOf({ llm: { dialogue: 'a', providers: { a: {}, b: {} }, people: { owner: 'b', '12': 'a' } } });
+    const known = peopleOf(['12\tMio', 'no tab']);
+    expect(known).toEqual([{ id: '12', name: 'Mio' }]);
+    expect(usedBy(l, 'a', w, known)).toEqual(['会話', 'Mio']);
+    expect(usedBy(l, 'b', w, known)).toEqual(['あなた']);
+    rename(l, 'b', 'c');
+    removeModel(l, 'a');
+    expect(l.people).toEqual({ owner: 'c' });
   });
 });

@@ -49,8 +49,25 @@ export type ModelWords = {
   mdSame: string;
   mdNone: string;
   mdKeyHint: string;
+  mdPeople: string;
+  mdOwner: string;
+  mdOthers: string;
+  mdAsOthers: string;
+  mdByJob: string;
+  mdAddPerson: string;
+  mdNoPeople: string;
+  mdPeopleHint: string;
   remove: string;
 };
+
+/** Someone she has met: a stable id and the name shown last. */
+export type Person = { id: string; name: string };
+/** The lines of `log people` (id, tab, name). */
+export const peopleOf = (lines: string[]): Person[] =>
+  lines.flatMap((l) => {
+    const i = l.indexOf('\t');
+    return i > 0 ? [{ id: l.slice(0, i), name: l.slice(i + 1) || l.slice(0, i) }] : [];
+  });
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -84,11 +101,13 @@ function input(value: string, on: (v: string) => void, attrs: Partial<HTMLInputE
 }
 
 /** The llm section of the draft, made when missing. */
-export function llmOf(draft: Plain): Plain & { providers: Plain; jobs: Plain } {
+type Llm = Plain & { providers: Plain; jobs: Plain; people: Plain };
+export function llmOf(draft: Plain): Llm {
   const l = (isPlain(draft.llm) ? draft.llm : (draft.llm = {})) as Plain;
   if (!isPlain(l.providers)) l.providers = {};
   if (!isPlain(l.jobs)) l.jobs = {};
-  return l as Plain & { providers: Plain; jobs: Plain };
+  if (!isPlain(l.people)) l.people = {};
+  return l as Llm;
 }
 
 /** A name for a new model not yet used. */
@@ -96,26 +115,32 @@ export function freshName(providers: Plain): string {
   for (let i = 1; ; i++) if (!(`model${i}` in providers)) return `model${i}`;
 }
 
-/** Gives a model another name, and every job pointing at it follows. False when the name is taken or not valid. */
-export function rename(l: Plain & { providers: Plain; jobs: Plain }, from: string, to: string): boolean {
+/** Gives a model another name, and every job and person pointing at it follows. False when the name is taken or not valid. */
+export function rename(l: Llm, from: string, to: string): boolean {
   if (!/^[A-Za-z0-9_-]+$/.test(to) || to in l.providers) return false;
   const out: Plain = {};
   for (const [k, v] of Object.entries(l.providers)) out[k === from ? to : k] = v;
   l.providers = out;
   for (const k of ['dialogue', 'extract', 'fallback']) if (l[k] === from) l[k] = to;
   for (const [j, v] of Object.entries(l.jobs)) if (v === from) l.jobs[j] = to;
+  for (const [p, v] of Object.entries(l.people)) if (v === from) l.people[p] = to;
   return true;
 }
 
 /** Takes a model away; jobs that used it go back to their group (a group that used it is left empty). */
-export function removeModel(l: Plain & { providers: Plain; jobs: Plain }, name: string): void {
+export function removeModel(l: Llm, name: string): void {
   delete l.providers[name];
   for (const k of ['dialogue', 'extract', 'fallback']) if (l[k] === name) l[k] = '';
   for (const [j, v] of Object.entries(l.jobs)) if (v === name) delete l.jobs[j];
+  for (const [p, v] of Object.entries(l.people)) if (v === name) delete l.people[p];
 }
 
+/** How a person in [llm] people is shown: their name when known, else the id. */
+export const personLabel = (who: string, w: ModelWords, known: Person[] = []): string =>
+  who === 'owner' ? w.mdOwner : who === 'others' ? w.mdOthers : (known.find((p) => p.id === who)?.name ?? who);
+
 /** What each model does now, in words (for its card). */
-export function usedBy(l: Plain & { jobs: Plain }, name: string, w: ModelWords): string[] {
+export function usedBy(l: Llm, name: string, w: ModelWords, known: Person[] = []): string[] {
   const out: string[] = [];
   for (const g of ['dialogue', 'extract'] as const) {
     if (l[g] === name) out.push(w.mdGroups[g]);
@@ -124,11 +149,12 @@ export function usedBy(l: Plain & { jobs: Plain }, name: string, w: ModelWords):
       if (own === name && l[g] !== name) out.push(w.mdJobNames[j] ?? j);
     }
   }
+  for (const [p, v] of Object.entries(l.people)) if (v === name) out.push(personLabel(p, w, known));
   if (l.fallback === name) out.push(w.mdGroups.fallback);
   return out;
 }
 
-export function drawModels(box: HTMLElement, draft: Plain, envKeys: string[], w: ModelWords, redraw: () => void): void {
+export function drawModels(box: HTMLElement, draft: Plain, envKeys: string[], w: ModelWords, redraw: () => void, known: Person[] = []): void {
   const l = llmOf(draft);
   box.replaceChildren();
   const names = Object.keys(l.providers);
@@ -156,6 +182,41 @@ export function drawModels(box: HTMLElement, draft: Plain, envKeys: string[], w:
   fb.append(row(w.mdGroups.fallback, select([['', w.mdNone], ...models], String(l.fallback ?? ''), (v) => ((l.fallback = v), redraw()))));
   jobs.append(fb);
 
+  // ---- which model answers whom (wins over the job's) ----
+  const people = el('section', 'sec');
+  people.append(el('span', 'label', w.mdPeople));
+  const pl = el('dl', 'list modelJobs');
+  const byId = Object.keys(l.people).filter((k) => k !== 'owner' && k !== 'others');
+  for (const who of ['owner', ...byId, 'others']) {
+    const named = who !== 'owner' && who !== 'others';
+    const field: HTMLElement[] = [
+      select([['', named ? w.mdAsOthers : w.mdByJob], ...models], String(l.people[who] ?? ''), (v) => {
+        // someone added by name stays listed (as the others) until taken away with ×
+        if (v || named) l.people[who] = v;
+        else delete l.people[who];
+        redraw();
+      }),
+    ];
+    if (named) {
+      const x = el('button', 'mini', '×');
+      x.type = 'button';
+      x.title = w.remove;
+      x.addEventListener('click', () => (delete l.people[who], redraw()));
+      field.push(x);
+    }
+    const r = row(personLabel(who, w, known), ...field);
+    if (named) r.title = who;
+    pl.append(r);
+  }
+  const free = known.filter((p) => !(p.id in l.people));
+  if (free.length) {
+    pl.append(row(w.mdAddPerson, select([['', '—'], ...free.map((p): [string, string] => [p.id, p.name])], '', (v) => {
+      if (v) l.people[v] = '';
+      redraw();
+    })));
+  }
+  people.append(pl, el('p', 'soft small', `${w.mdPeopleHint}${free.length || byId.length ? '' : w.mdNoPeople}`));
+
   // ---- the models ----
   const list = el('section', 'sec');
   list.append(el('span', 'label', w.mdModels));
@@ -167,7 +228,7 @@ export function drawModels(box: HTMLElement, draft: Plain, envKeys: string[], w:
       if (v !== name && rename(l, name, v.trim())) redraw();
       else nm.value = name;
     }, { className: 'mono modelName', title: w.mdName });
-    const used = usedBy(l, name, w);
+    const used = usedBy(l, name, w, known);
     const tag = el('span', 'soft small', used.length ? `${w.mdUsedBy}: ${used.join('・')}` : w.mdUnused);
     const x = el('button', 'mini', '×');
     x.type = 'button';
@@ -215,7 +276,7 @@ export function drawModels(box: HTMLElement, draft: Plain, envKeys: string[], w:
   });
   list.append(add, el('p', 'soft small', w.mdKeyHint));
 
-  box.append(jobs, list);
+  box.append(jobs, people, list);
 }
 
 export const MODEL_WORDS: Record<'ja' | 'en', Omit<ModelWords, 'remove'>> = {
@@ -247,6 +308,14 @@ export const MODEL_WORDS: Record<'ja' | 'en', Omit<ModelWords, 'remove'>> = {
       memory: '記憶',
       diary: '日記',
     },
+    mdPeople: '相手ごとのモデル',
+    mdOwner: 'あなた',
+    mdOthers: 'ほかの人',
+    mdAsOthers: '（ほかの人と同じ）',
+    mdByJob: '（仕事の担当のまま）',
+    mdAddPerson: '人を足す',
+    mdNoPeople: 'nimbi が話したことのある人を、ここに足せます。',
+    mdPeopleHint: '返事をするとき、相手に決めたモデルを仕事の担当より先に使います。何人かにまとめて返すときは「ほかの人」になります。',
     mdSame: '（上と同じ）',
     mdNone: '（なし）',
     mdKeyHint: '鍵は .env タブで足すと、ここで選べます。温度は空なら既定、低いほど落ち着き、高いほど自由になります。',
@@ -279,6 +348,14 @@ export const MODEL_WORDS: Record<'ja' | 'en', Omit<ModelWords, 'remove'>> = {
       memory: 'Memory',
       diary: 'Diary',
     },
+    mdPeople: 'Model by person',
+    mdOwner: 'You',
+    mdOthers: 'Everyone else',
+    mdAsOthers: '(same as everyone else)',
+    mdByJob: '(by the job)',
+    mdAddPerson: 'Add a person',
+    mdNoPeople: ' People she has talked with can be added here.',
+    mdPeopleHint: 'A model set for the person she answers is used before the one for the job. Answering several people at once counts as everyone else.',
     mdSame: '(same as above)',
     mdNone: '(none)',
     mdKeyHint: 'Add a key in the .env tab and it can be picked here. Leave the temperature empty for the default; lower is steadier, higher freer.',

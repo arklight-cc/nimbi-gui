@@ -8,7 +8,7 @@
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
 import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
-import { drawModels, MODEL_WORDS } from './models.ts';
+import { drawModels, MODEL_WORDS, peopleOf, type Person } from './models.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { setupScreen } from './setupView.ts';
 import { type Card, pickerScreen } from './pickerView.ts';
@@ -762,7 +762,9 @@ const editing: {
   env: { key: string; value: string; note: string }[];
   // the config: default.toml, the merged values being edited, and local.toml as read (written only when it changes)
   config: { base: Plain; draft: Plain; local: Plain } | null;
-} = { name: '', current: false, tab: 'persona', draft: null, env: [], config: null };
+  // whom she has met (for a model by person)
+  people: Person[];
+} = { name: '', current: false, tab: 'persona', draft: null, env: [], config: null, people: [] };
 const treeWords = { add: W.add, remove: W.remove, reset: W.resetDefault, newKey: W.newKey, newValue: W.newValue };
 function setTab(t: Tab) {
   editing.tab = t;
@@ -779,7 +781,7 @@ for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.ad
 
 async function openEditor(name: string, current: boolean) {
   if (!desktop?.readPersona || !desktop.readEnv) return;
-  Object.assign(editing, { name, current, draft: null, env: [], config: null });
+  Object.assign(editing, { name, current, draft: null, env: [], config: null, people: [] });
   $('cfgTree').replaceChildren();
   $('cfgDir').textContent = '';
   $('editTitle').textContent = `${W.edit}: ${name}`;
@@ -814,12 +816,18 @@ async function openEditor(name: string, current: boolean) {
   if (e.error) $('edNote').textContent = `${W.failed} (${e.error})`;
   editing.env = e.entries ?? [];
   drawEnv();
+  // whom she has met, by name (only the running character can say)
+  if (current) {
+    const r = await core.run('log people');
+    if (r.code === 0 && editing.name === name) editing.people = peopleOf(r.lines);
+    if (editing.tab === 'models') drawModelTab();
+  }
 }
 
 function drawModelTab() {
   const c = editing.config;
   if (!c) return void $('mdBox').replaceChildren();
-  drawModels($('mdBox'), c.draft, editing.env.map((e) => e.key), { ...MODEL_WORDS[ja ? 'ja' : 'en'], remove: W.remove }, drawModelTab);
+  drawModels($('mdBox'), c.draft, editing.env.map((e) => e.key), { ...MODEL_WORDS[ja ? 'ja' : 'en'], remove: W.remove }, drawModelTab, editing.people);
 }
 
 function drawConfig() {
