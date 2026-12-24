@@ -140,7 +140,10 @@ function openPanel(name: string) {
   const [which, sub] = name.split(':') as [string, string | undefined];
   panel = which;
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
-  if (which === 'settings') void showSize();
+  if (which === 'settings') {
+    void showSize();
+    void showHeard();
+  }
   if (which === 'chat') {
     if (sub === 'dm' || sub === 'vc') setMode(sub);
     $('say').focus();
@@ -716,6 +719,26 @@ for (const b of document.querySelectorAll<HTMLElement>('#sizePick button')) {
   });
 }
 void showSize();
+
+// when her voice is heard: the network's delay is measured by the core, the rest is set here by eye. Hidden with a
+// core that has no such command (no speech synthesis, an older one)
+async function showHeard(ms?: number) {
+  const r = await core.run(`heard ${ms ?? ''} --json`);
+  if (r.code !== 0) return void ($('heardRow').hidden = true);
+  const h = JSON.parse(r.lines[0] ?? '{}') as { networkMs: number | null; restMs: number };
+  $('heardRow').hidden = false;
+  // not while it is being moved
+  if (ms === undefined) $<HTMLInputElement>('heardSlider').value = String(h.restMs);
+  $('heardVal').textContent = `${$<HTMLInputElement>('heardSlider').value} ms`;
+  $('heardNote').textContent = W.heardHint + (h.networkMs === null ? '' : ` ${W.heardNet.replace('{ms}', String(Math.round(h.networkMs)))}`);
+}
+let heardSoon: ReturnType<typeof setTimeout> | undefined;
+$('heardSlider').addEventListener('input', () => {
+  const ms = Number($<HTMLInputElement>('heardSlider').value);
+  $('heardVal').textContent = `${ms} ms`;
+  clearTimeout(heardSoon);
+  heardSoon = setTimeout(() => void showHeard(ms), 120);
+});
 
 // the first setup: only on the first start, when there is no character yet (and again after its language changed;
 // --open-setup on the desktop opens it for trying it out)
