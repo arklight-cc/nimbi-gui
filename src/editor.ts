@@ -95,12 +95,21 @@ export function diffFrom(edited: Plain, base: Plain): Plain {
   return out;
 }
 
-/** A typed-in value for a new key: true/false, a number, {} for a section, [] for a list, else text. */
+type EnvPair = { key: string; value: string };
+/** Whether the .env must be written: only when it was read (null: not read, or it failed) and something changed. */
+export function envChanged(was: EnvPair[] | null, now: EnvPair[] | null): boolean {
+  if (!was || !now) return false;
+  return was.length !== now.length || was.some((e, i) => e.key !== now[i]!.key || e.value !== now[i]!.value);
+}
+
+/** A typed-in value for a new key: true/false, a number, {} for a section, [] for a list, else text. A long id stays text. */
 export function typed(s: string): Json {
   const t = s.trim();
   if (t === 'true' || t === 'false') return t === 'true';
   if (t === '{}') return {};
   if (t === '[]') return [];
+  // a Discord id has more digits than a number keeps
+  if (/^-?\d+$/.test(t) && !Number.isSafeInteger(Number(t))) return t;
   if (t !== '' && Number.isFinite(Number(t))) return Number(t);
   return s;
 }

@@ -46,6 +46,10 @@ export class Core {
         else if (m.type === 'result') this.result(String(m.id), Number(m.code));
         else if (m.type === 'event') for (const h of this.handlers.get(String(m.name)) ?? []) h(m.data);
         else if (m.type === 'error' && !welcomed) reject(new Error(String(m.message)));
+        else if (m.type === 'error' && m.id !== undefined) {
+          this.output(String(m.id), String(m.message));
+          this.result(String(m.id), -1);
+        }
       };
       ws.onclose = () => {
         this.ws = null;
@@ -104,8 +108,9 @@ export class Core {
   private output(id: string, line: string) {
     const r = this.running.get(id);
     if (!r) return;
-    r.lines.push(line);
-    r.each?.(line);
+    // a followed command (logs -f) hands its lines on; kept too, they would pile up for as long as it runs
+    if (r.each) r.each(line);
+    else r.lines.push(line);
   }
 
   private result(id: string, code: number) {

@@ -7,8 +7,8 @@
  * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
-import { CONFIG_JA, diffFrom, merge, renderTree, same, type Json } from './editor.ts';
-import { drawModels, MODEL_WORDS, peopleOf, type Person } from './models.ts';
+import { CONFIG_JA, diffFrom, envChanged, merge, renderTree, same, type Json } from './editor.ts';
+import { drawModels, MODEL_WORDS, peopleOf, type Person, withoutEmptyLlm } from './models.ts';
 import { configValue, Core, parseFloors } from './core.ts';
 import { setupScreen } from './setupView.ts';
 import { type Card, pickerScreen } from './pickerView.ts';
@@ -22,6 +22,8 @@ interface DesktopBridge {
   language: string;
   /** Her body page with its token, to draw her in this page while she is in ('' with no body). */
   bodyPage: string;
+  /** The running core's window and its token (null while none runs): for a page loaded again. */
+  access?(): Promise<{ url: string; token: string } | null>;
   /** Another core took the place of the running one: its window, the token, and her body page for it. */
   onMoved?(cb: (to: { url: string; token: string; bodyPage: string }) => void): void;
   /** How far the core's start is (modules started of all): now, and as it goes. */
@@ -58,7 +60,8 @@ interface DesktopBridge {
   readPersona?(name: string): Promise<{ dir?: string; text?: string; error?: string }>;
   writePersona?(name: string, text: string): Promise<string>;
   readEnv?(name: string): Promise<{ entries?: { key: string; value: string; note: string }[]; error?: string }>;
-  writeEnv?(name: string, entries: { key: string; value: string }[]): Promise<string>;
+  /** known: the keys as they were read; a key added to the file since stays. */
+  writeEnv?(name: string, entries: { key: string; value: string }[], known?: string[]): Promise<string>;
   /** A character's config/default.toml and local.toml apart; local.toml written ('' when written, else why not). */
   readConfig?(name: string): Promise<{ dir?: string; default?: Record<string, Json>; local?: Record<string, Json>; error?: string }>;
   writeConfig?(name: string, local: Record<string, Json>): Promise<string>;
@@ -140,6 +143,7 @@ function openPanel(name: string) {
   const [which, sub] = name.split(':') as [string, string | undefined];
   panel = which;
   for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== `panel-${which}`;
+  if (which === 'plans') $<HTMLInputElement>('pDay').value = dayKey(new Date());
   if (which === 'settings') {
     void showSize();
     void showHeard();
@@ -299,8 +303,10 @@ $('sayForm').addEventListener('submit', (e) => {
 setMode(mode);
 
 core.on('brain.said', (d) => {
-  const e = d as { said?: string; via?: string };
+  const e = d as { said?: string; via?: string; who?: string; where?: string };
   if (!e.said) return;
+  // what she writes to others, or in a channel, is not the owner's DM
+  if (e.via === 'text' && ((e.who !== undefined && e.who !== 'owner') || e.where === 'channel')) return;
   addMsg({ mode: e.via === 'text' ? 'dm' : 'vc', who: 'her', text: e.said });
   showSaid(e.said);
 });
@@ -370,10 +376,12 @@ async function refreshCharacter() {
 }
 
 // the characters: the one running, and the others to switch to (the desktop starts again with that one's folder)
+let listing = 0;
 async function refreshCharacters() {
   const box = $('charList');
-  box.replaceChildren();
+  const mine = ++listing;
   if (!desktop?.characters) {
+    box.replaceChildren();
     $('charListNote').textContent = W.charsNoDesktop;
     return;
   }
@@ -381,9 +389,12 @@ async function refreshCharacters() {
   try {
     all = await desktop.characters();
   } catch (e) {
-    $('charListNote').textContent = `${W.failed} (${e instanceof Error ? e.message : String(e)})`;
+    if (mine === listing) $('charListNote').textContent = `${W.failed} (${e instanceof Error ? e.message : String(e)})`;
     return;
   }
+  // asked for again meanwhile: the later one draws the list
+  if (mine !== listing) return;
+  box.replaceChildren();
   $('charListNote').textContent = all.length ? '' : W.charsNone;
   $('pkRow').hidden = all.length < 2;
   const cur = all.find((c) => c.current);
@@ -554,8 +565,9 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-run]')) {
   b.addEventListener('click', () => void runButton(b.dataset.run!, note));
 }
 $('vSet').addEventListener('click', () => {
-  const v = Math.round(Number($<HTMLInputElement>('vVoice').value));
-  const q = Math.round(Number($<HTMLInputElement>('vQuiet').value));
+  const db = (id: string) => ($<HTMLInputElement>(id).value.trim() === '' ? NaN : Math.round(Number($<HTMLInputElement>(id).value)));
+  const v = db('vVoice');
+  const q = db('vQuiet');
   if (!Number.isFinite(v) || !Number.isFinite(q) || v > 0 || q > 0) return void ($('vNote').textContent = W.failed);
   void runButton(`vol ${v} ${q}`, $('vNote'));
 });
@@ -619,7 +631,7 @@ async function refreshPlans() {
     list.append(sec);
   }
 }
-$('pDay').setAttribute('value', dayKey(new Date()));
+
 $('pWhat').setAttribute('placeholder', W.planWhat);
 $('planForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -650,13 +662,19 @@ async function connect(): Promise<void> {
   $('statePill').title = W.connecting;
   $('stateText').textContent = W.connecting;
   $('statePill').hidden = false;
+  // the core tells again whether she is in a call (voice.joined / voice.left are sent to a new connection)
+  setCall(false);
   for (;;) {
     try {
       const w = await core.connect();
       coreName = w.core;
       break;
-    } catch {
-      await new Promise((r) => setTimeout(r, 1500));
+    } catch (x) {
+      // another core's token (this page was loaded again, or an old window stayed open): ask the desktop for the
+      // right one, and ask the core only seldom until there is one
+      const refused = x instanceof Error && x.message === 'wrong token';
+      if (refused) await useAccess();
+      await new Promise((r) => setTimeout(r, refused ? 5000 : 1500));
     }
   }
   $('conn').className = 'dot';
@@ -679,12 +697,20 @@ core.onLost = () => {
   void connect();
 };
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
-void connect();
+/** The running core's window and token from the desktop (a page loaded again has none in its address). */
+async function useAccess() {
+  const to = await desktop?.access?.().catch(() => null);
+  if (to) core.moveTo(to.url, to.token);
+}
+void (hash.get('token') ? Promise.resolve() : useAccess()).then(connect);
 // another character (or the same started again): the page stays, only the connection and her body move over
 // (the loading screen covers the change: it fades in over the one before, and off once the new one is ready)
 desktop?.onMoved?.((to) => {
   msgs.length = 0;
   showMsgs();
+  $('saidText').textContent = '…';
+  $('saidText').classList.add('empty');
+  $('saidAt').textContent = '';
   if (to.bodyPage && avatarReady) frame.src = to.bodyPage;
   else if (to.bodyPage) setUpAvatar(to.bodyPage);
   core.moveTo(to.url, to.token);
@@ -783,11 +809,19 @@ const editing: {
   tab: Tab;
   draft: Json | null;
   env: { key: string; value: string; note: string }[];
+  // the .env as read (null: not read, so it is never written)
+  envWas: { key: string; value: string }[] | null;
   // the config: default.toml, the merged values being edited, and local.toml as read (written only when it changes)
   config: { base: Plain; draft: Plain; local: Plain } | null;
   // whom she has met (for a model by person)
   people: Person[];
-} = { name: '', current: false, tab: 'persona', draft: null, env: [], config: null, people: [] };
+} = { name: '', current: false, tab: 'persona', draft: null, env: [], envWas: null, config: null, people: [] };
+// the editor's own words for the persona's sections are Japanese; in English the sections keep their names
+const treeOpts = ja ? {} : { names: {} };
+function canSave(yes: boolean) {
+  for (const id of ['edSave', 'edApply']) $<HTMLButtonElement>(id).disabled = !yes;
+}
+let opening = 0;
 const treeWords = { add: W.add, remove: W.remove, reset: W.resetDefault, newKey: W.newKey, newValue: W.newValue };
 function setTab(t: Tab) {
   editing.tab = t;
@@ -804,8 +838,11 @@ for (const b of document.querySelectorAll<HTMLElement>('#editTabs button')) b.ad
 
 async function openEditor(name: string, current: boolean) {
   if (!desktop?.readPersona || !desktop.readEnv) return;
-  Object.assign(editing, { name, current, draft: null, env: [], config: null, people: [] });
-  $('cfgTree').replaceChildren();
+  const mine = ++opening;
+  Object.assign(editing, { name, current, draft: null, env: [], envWas: null, config: null, people: [] });
+  // nothing can be saved, and nothing of the last one shows, until this one's files are read
+  canSave(false);
+  for (const id of ['edTree', 'envRows', 'mdBox', 'cfgTree']) $(id).replaceChildren();
   $('cfgDir').textContent = '';
   $('editTitle').textContent = `${W.edit}: ${name}`;
   $('edNote').textContent = '';
@@ -816,11 +853,13 @@ async function openEditor(name: string, current: boolean) {
   setTab('persona');
   openPanel('edit');
   const [p, e, c] = await Promise.all([desktop.readPersona(name), desktop.readEnv(name), desktop.readConfig?.(name)]);
+  // another one was opened meanwhile
+  if (mine !== opening) return;
   if (c?.error) $('edNote').textContent = `${W.failed} (${c.error})`;
   else if (c) {
     const base = c.default ?? {};
     const local = c.local ?? {};
-    editing.config = { base, draft: merge(base, local), local: diffFrom(merge(base, local), base) };
+    editing.config = { base, draft: merge(base, local), local: withoutEmptyLlm(diffFrom(merge(base, local), base)) };
     $('cfgDir').textContent = c.dir ?? '';
     drawConfig();
   }
@@ -831,14 +870,19 @@ async function openEditor(name: string, current: boolean) {
     $('edDir').textContent = p.dir ?? '';
     try {
       editing.draft = JSON.parse(p.text) as Json;
-      renderTree($('edTree'), editing.draft, treeWords);
+      renderTree($('edTree'), editing.draft, treeWords, 0, treeOpts);
     } catch {
       $('edNote').textContent = W.badJson;
     }
   }
   if (e.error) $('edNote').textContent = `${W.failed} (${e.error})`;
-  editing.env = e.entries ?? [];
+  if (e.entries) {
+    editing.env = e.entries;
+    editing.envWas = e.entries.map(({ key, value }) => ({ key, value }));
+  }
+  $('envAdd').hidden = !e.entries;
   drawEnv();
+  canSave(true);
   // whom she has met, by name (only the running character can say)
   if (current) {
     const r = await core.run('log people');
@@ -865,7 +909,7 @@ $('edRaw').addEventListener('change', () => {
   else {
     try {
       editing.draft = JSON.parse(box.value) as Json;
-      renderTree($('edTree'), editing.draft, treeWords);
+      renderTree($('edTree'), editing.draft, treeWords, 0, treeOpts);
       $('edNote').textContent = '';
     } catch (x) {
       $<HTMLInputElement>('edRaw').checked = true;
@@ -949,14 +993,21 @@ async function saveEdits(): Promise<boolean> {
   }
   text = JSON.stringify(editing.draft, null, 2);
   const why = editing.draft === null ? '' : await desktop.writePersona(editing.name, text);
-  const whyEnv = why ? '' : await desktop.writeEnv(editing.name, editing.env.map(({ key, value }) => ({ key, value })));
+  // the .env is written only when it was read and changed: one that could not be read is never written over
+  let whyEnv = '';
+  if (!why && editing.envWas && envChanged(editing.envWas, editing.env)) {
+    const now = editing.env.map(({ key, value }) => ({ key, value }));
+    whyEnv = await desktop.writeEnv(editing.name, now, editing.envWas.map((e) => e.key));
+    if (!whyEnv) editing.envWas = now;
+  }
   // local.toml is written only when it changes (writing it drops its comments; the one before is kept)
   const c = editing.config;
-  const local = c ? diffFrom(c.draft, c.base) : null;
+  const local = c ? withoutEmptyLlm(diffFrom(c.draft, c.base)) : null;
   let whyCfg = '';
   if (!why && !whyEnv && c && local && !same(local, c.local)) {
     whyCfg = desktop.writeConfig ? await desktop.writeConfig(editing.name, local) : 'not allowed';
-    if (!whyCfg) c.local = local;
+    // a copy: local shares its objects with the draft, so the next edit would change both and look like none
+    if (!whyCfg) c.local = structuredClone(local);
   }
   const fail = why || whyEnv || whyCfg;
   $('edNote').textContent = fail ? `${W.failed} (${fail})` : editing.current ? W.saved : W.notRunningApply;
@@ -967,6 +1018,5 @@ $('edApply').addEventListener('click', async () => {
   if (!(await saveEdits()) || !desktop?.reload) return;
   $('edNote').textContent = W.applying;
   const why = await desktop.reload();
-  // when it went ahead the desktop loads this page again
-  if (why) $('edNote').textContent = `${W.failed} (${why})`;
+  $('edNote').textContent = why ? `${W.failed} (${why})` : W.saved;
 });

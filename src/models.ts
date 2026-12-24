@@ -110,6 +110,16 @@ export function llmOf(draft: Plain): Llm {
   return l as Llm;
 }
 
+/** A local.toml's values without the empty tables llmOf makes while the tab is drawn (looking is no change). */
+export function withoutEmptyLlm(local: Plain): Plain {
+  if (!isPlain(local.llm)) return local;
+  const llm: Plain = { ...local.llm };
+  for (const k of ['providers', 'jobs', 'people']) if (isPlain(llm[k]) && !Object.keys(llm[k]).length) delete llm[k];
+  const out: Plain = { ...local, llm };
+  if (!Object.keys(llm).length) delete out.llm;
+  return out;
+}
+
 /** A name for a new model not yet used. */
 export function freshName(providers: Plain): string {
   for (let i = 1; ; i++) if (!(`model${i}` in providers)) return `model${i}`;
