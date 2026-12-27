@@ -13,6 +13,7 @@ export const SECTION_JA: Record<string, string> = {
   repeat: '口癖',
   mood: '気分',
   liveliness: '盛り上がり',
+  voice: '声',
   delivery: '話し方（声）',
   prompt: 'プロンプト',
   dialogue: '会話',
