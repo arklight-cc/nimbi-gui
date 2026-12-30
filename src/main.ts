@@ -7,6 +7,7 @@
  * and what she said last under her; big tiles on the right; panels slide in over the tiles.
  */
 import { byDay, dayKey, parsePlans, planWhen, quoteArg } from './plans.ts';
+import { parseSpeakers, speakerState } from './speakers.ts';
 import { CONFIG_JA, diffFrom, envChanged, merge, renderTree, same, type Json } from './editor.ts';
 import { drawModels, MODEL_WORDS, peopleOf, type Person, withoutEmptyLlm } from './models.ts';
 import { configValue, Core, parseFloors } from './core.ts';
@@ -361,6 +362,68 @@ async function refreshFloors() {
   }
 }
 
+// the voices she can speak with: each downloaded and chosen here (nimbi-tts's speaker command)
+let speakerBusy = '';
+let speakerDrawn = '';
+async function refreshSpeakers() {
+  const rows = parseSpeakers(await core.run('speaker --json'));
+  $('spSec').hidden = !rows?.length;
+  if (!rows?.length) return;
+  // drawn again only when something changed, so a button being pressed is not taken away
+  const drawn = JSON.stringify([rows, speakerBusy]);
+  if (drawn === speakerDrawn) return;
+  speakerDrawn = drawn;
+  const line = (name: string, state: string, now: boolean, button?: { text: string; run: string; off: boolean }) => {
+    const row = document.createElement('div');
+    row.className = 'item static' + (now ? ' on' : '');
+    const tx = document.createElement('span');
+    tx.className = 'tx';
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = name;
+    const s = document.createElement('span');
+    s.className = 's';
+    s.textContent = state;
+    tx.append(t, s);
+    row.append(tx);
+    if (now) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = W.charsNow;
+      row.append(tag);
+    } else if (button) {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = button.text;
+      b.disabled = button.off;
+      b.addEventListener('click', () => void runSpeaker(button.run));
+      row.append(b);
+    }
+    return row;
+  };
+  $('spList').replaceChildren(
+    ...rows.map((r) =>
+      line(
+        (W as Record<string, string>)[r.id] ?? r.id,
+        speakerBusy === `use ${r.id}` ? W.speakerLoading : speakerState(r, W),
+        r.now,
+        r.busy ? undefined : r.installed ? { text: W.charsUse, run: `use ${r.id}`, off: !!speakerBusy } : { text: W.speakerGet, run: `get ${r.id}`, off: false },
+      ),
+    ),
+    line(W.speakerConfig, speakerBusy === 'use default' ? W.speakerLoading : '', rows.every((r) => !r.now), { text: W.charsUse, run: 'use default', off: !!speakerBusy }),
+  );
+}
+async function runSpeaker(what: string) {
+  $('spNote').textContent = '';
+  if (what.startsWith('use')) speakerBusy = what;
+  const done = core.run(`speaker ${what}`);
+  void refreshSpeakers();
+  const r = await done;
+  if (speakerBusy === what) speakerBusy = '';
+  if (r.code !== 0) $('spNote').textContent = `${W.failed} (${r.lines.at(-1) ?? r.code})`;
+  void refreshSpeakers();
+}
+
 async function refreshCharacter() {
   const [cfg, icon] = [await core.run('config get persona'), await core.run('icon')];
   const dir = String(configValue(cfg.lines, 'persona.dir') ?? '');
@@ -575,7 +638,7 @@ $('vAuto').addEventListener('click', () => void runButton('vol auto', $('vNote')
 
 async function refresh() {
   await refreshState();
-  if (panel === 'voice') await refreshFloors();
+  if (panel === 'voice') await Promise.all([refreshFloors(), refreshSpeakers()]);
   else if (panel === 'character') await refreshCharacter();
   else if (panel === 'logs') showLogs();
   else if (panel === 'plans') await refreshPlans();
@@ -697,6 +760,7 @@ core.onLost = () => {
   void connect();
 };
 setInterval(() => void (panel === 'voice' ? refreshFloors() : undefined), 5000);
+setInterval(() => void (panel === 'voice' ? refreshSpeakers() : undefined), 1000);
 /** The running core's window and token from the desktop (a page loaded again has none in its address). */
 async function useAccess() {
   const to = await desktop?.access?.().catch(() => null);
